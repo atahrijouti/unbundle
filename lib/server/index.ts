@@ -6,7 +6,7 @@ import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { WebSocketServer, type WebSocket } from "ws"
 
-import { assemblePage, errorPageHtml } from "./assemble-page"
+import { errorPageHtml, producePage } from "./assemble-page"
 import { copyNodeModulesDependencies, prepareDist, transpileTsFiles } from "./transpile"
 import { getPages, SERVED_MIME_TYPES } from "./utils/lib"
 import { debounce } from "./utils/functions"
@@ -47,19 +47,20 @@ const flushChanges = debounce(async () => {
   const files = [...pendingChanges]
   pendingChanges.clear()
 
-  try {
-    if (pendingNodeModulesCopy) {
-      pendingNodeModulesCopy = false
-      await copyNodeModulesDependencies()
-    }
+  const copyNodeModules = pendingNodeModulesCopy
+  pendingNodeModulesCopy = false
 
+  try {
     const tsFiles = files.filter((f) => path.extname(f) === ".ts")
     const otherFiles = files.filter((f) => path.extname(f) !== ".ts")
 
-    await Promise.all([
+    const results = await Promise.allSettled([
+      copyNodeModules ? copyNodeModulesDependencies() : Promise.resolve(),
       tsFiles.length > 0 ? transpileTsFiles(tsFiles) : Promise.resolve(),
       ...otherFiles.map((f) => copyKeepingStructure(f, CONFIG.SRC_FOLDER, CONFIG.DIST_FOLDER)),
     ])
+    const failure = results.find((result) => result.status === "rejected")
+    if (failure) throw failure.reason
   } catch (err) {
     console.error("Error during transpilation:", err)
   }
@@ -114,7 +115,7 @@ const server = createServer(async (req, res) => {
 
   if (pages.has(pageName)) {
     console.log(`Route :\t ${pageName} - ${Date.now()}`)
-    const page = await assemblePage(pageName)
+    const page = await producePage(pageName)
     if ("error" in page) {
       console.error(page.error)
       res.writeHead(500, { "Content-Type": "text/html" })

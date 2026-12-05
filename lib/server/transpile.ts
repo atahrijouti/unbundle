@@ -27,7 +27,7 @@ export const copyNodeModulesDependencies = async () => {
 }
 
 export const prepareDist = async () => {
-  await copyNodeModulesDependencies()
+  const [nodeModulesCopy] = await Promise.allSettled([copyNodeModulesDependencies()])
 
   const allFiles = listAllFiles(CONFIG.SRC_FOLDER)
   const tsFiles = allFiles.filter((f) => path.extname(f) === ".ts")
@@ -37,6 +37,8 @@ export const prepareDist = async () => {
     otherFiles.map((f) => copyKeepingStructure(f, CONFIG.SRC_FOLDER, CONFIG.DIST_FOLDER)),
   )
   await transpileTsFiles(tsFiles)
+
+  if (nodeModulesCopy.status === "rejected") throw nodeModulesCopy.reason
 }
 
 export const transpileTsFiles = async (files: string[]) => {

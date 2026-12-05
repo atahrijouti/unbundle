@@ -20,7 +20,7 @@ What happens when something fails, in the build and in the dev server.
 
   In the build, a `sync.ts` that doesn't compile never gets this far: it fails while filling the staging folder (see `errors/staging/build`). So does an invalid import map (see `errors/import-map`).
 
-- **`errors/page/messages`** — A message names the cause and the file, with paths relative to the site's root: the page's `index.ts` for `content()`, the file whose metadata set the title or tag, the layout file for Prettier. For checks 10 to 12, the message says which step failed and which file, followed by the original error and its stack trace.
+- **`errors/page/messages`** — A message says what went wrong and in which file, with the path relative to the site's root. When a value is wrong, it says what kind of value it got and what was expected, such as `content() returned a Promise, not a string: src/app/about/index.ts`. When something throws, it says which step failed, followed by the original error: its message when a file fails to load or compile, and its stack trace too when author code or Prettier throws while running.
 - **`errors/page/error-page`** — In the dev server, a page that fails gets `<title><page> - 500</title><pre><message></pre>` instead of the layout, unformatted, with status 500, and the message is logged. The message is escaped, so an error that quotes HTML shows as text. The page includes live reload, in every mode. The build writes no error pages (see `build/html`).
 
 ## Unchecked page errors
@@ -36,7 +36,7 @@ What happens when something fails, in the build and in the dev server.
 
 ## Import map
 
-- **`errors/import-map`** — An import map that isn't valid JSON, or isn't an object of strings (see `import-map/file/format`), fails the build while filling the staging folder, with exit code 1 (see `errors/staging/build`). In the dev server it's only logged, at start or when an edit to it is synced (see `errors/staging/dev-server`, `errors/staging/sync`). Each page reads the import map again, so in the dev server every page then fails with the same message (see `errors/page/checks`).
+- **`errors/import-map`** — An import map that can't be read, isn't valid JSON, or isn't an object of strings (see `import-map/file/format`), fails the build while filling the staging folder, with exit code 1 (see `errors/staging/build`). In the dev server it's only logged, at start or when an edit to it is synced, and the other files of that fill or sync are still copied and transpiled (see `errors/staging/dev-server`, `errors/staging/sync`). Each page reads the import map again, so in the dev server every page that passes the checks before it then fails with the same message (see `errors/page/checks`).
 
 ## Static folder
 

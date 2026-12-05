@@ -42,7 +42,7 @@ Code that isn't the author's matters less for readability: it often arrives mini
 
 ## Same in the dev server and the build
 
-The dev server and the build produce pages the same way, with the same checks and the same messages. Development only adds what makes working on the site better, such as live reload and showing errors in the browser.
+The dev server and the build produce pages the same way, with the same checks and the same messages. The dev server only adds what makes working on the site better, such as live reload and showing errors in the browser.
 
 ## Conventions first
 

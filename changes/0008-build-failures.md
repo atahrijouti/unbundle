@@ -27,7 +27,7 @@ Any error while producing a page fails that page, in both commands. There are tw
 **Thrown errors.** The author's code, or a tool unbundle runs, threw. The message says which step and which file, followed by the original error and its stack trace:
 
 - calling `content()`: the page's `index.ts`;
-- calling a function `title`: the metadata file or page module that set it (`metadata/title`);
+- calling a function `title`: the metadata file or the page's `index.ts` that set it (`metadata/title`);
 - formatting the HTML with Prettier: the layout file.
 
 Any other error while producing a page is caught too, reported as unexpected, with the original error and its stack trace.
@@ -40,7 +40,7 @@ All the new checks go into `errors/page/checks`.
 
 ### Import map
 
-- The import map must be a `{ "<name>": "<path>" }` object of strings (`import-map/file/format`). It's checked where it's parsed, together with its JSON. In the build that's while filling the staging folder, so an invalid import map exits 1 before any page, as invalid JSON and non-string values already do (`errors/staging/build`). In the dev server it's logged at start and on each sync, like invalid JSON (`errors/staging/dev-server`, `errors/staging/sync`).
+- The import map must be a `{ "<name>": "<path>" }` object of strings (`import-map/file/format`). It's checked where it's parsed, together with its JSON. In the build that's while filling the staging folder, so an invalid import map exits 1 before any page, as invalid JSON and non-string values already do (`errors/staging/build`). In the dev server it's logged at start and when an edit to it is synced, like invalid JSON, and the other files are still staged, so fixing the import map is enough (`errors/staging/dev-server`, `errors/staging/sync`). An import map that can't be read fails the same way.
 - The dev server reads the import map again for each page, so there an invalid one fails the page, with the same message (`errors/import-map`).
 
 ### Build
@@ -55,7 +55,8 @@ All the new checks go into `errors/page/checks`.
 ### Dev server
 
 - It uses the same checks and messages. Every error while producing a page becomes an error page with status 500, contract or thrown, and the dev server keeps running (`errors/page/unchecked`, `errors/dev-server/crash`, `errors/import-map`).
-- The error page escapes its message, so an error that quotes HTML, such as Prettier's, shows as text, and shows it in a `<pre>`, so stack traces keep their lines (`errors/page/error-page`).
+- The error page escapes its message, so an error that quotes HTML, such as Prettier's, shows as text (`errors/page/error-page`).
+- The error page shows its message in a `<pre>` instead of a `<p>`, so stack traces keep their lines (`errors/page/error-page`).
 - Its other crashes, such as a missing `app/` folder, stay as they are.
 
 ### CI
@@ -70,11 +71,11 @@ No tests yet: there are none to update. The sample site build in CI is the first
 
 `PRINCIPLES.md` gains a principle:
 
-> **Same in the dev server and the build.** The dev server and the build produce pages the same way, with the same checks and the same messages. Development only adds what makes working on the site better, such as live reload and showing errors in the browser.
+> **Same in the dev server and the build.** The dev server and the build produce pages the same way, with the same checks and the same messages. The dev server only adds what makes working on the site better, such as live reload and showing errors in the browser.
 
 ## Spec
 
-Changes `build/html`, `errors/page/checks`, `errors/page/error-page`, `errors/page/unchecked`, `errors/import-map`, `errors/static`, `errors/build/exit`, `errors/config`, `errors/dev-server/crash`, `metadata/title`, `metadata/tags/types`, `page/module/content` and `import-map/file/format`. Adds `errors/page/messages`, for how messages name the cause and the file.
+Changes `build/html`, `dev-server/serve/requests`, `errors/page/checks`, `errors/page/error-page`, `errors/page/unchecked`, `errors/import-map`, `errors/static`, `errors/build/exit`, `errors/config`, `errors/dev-server/crash`, `metadata/required`, `metadata/title`, `metadata/tags/types`, `page/module/content` and `import-map/file/format`. Adds `errors/page/messages`, for how messages name the cause and the file.
 
 ## TODO.md
 

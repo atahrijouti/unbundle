@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import fs from "node:fs"
-import { assemblePage } from "./assemble-page"
+import { producePage } from "./assemble-page"
 import { prepareDist } from "./transpile"
 import { getPages } from "./utils/lib"
 import { CONFIG } from "./config"
@@ -29,16 +29,16 @@ const build = async () => {
   await fs.promises.cp(CONFIG.DIST_FOLDER, CONFIG.OUT_DIR, { recursive: true })
 
   const failed: string[] = []
-  for (const page of pages) {
-    const result = await assemblePage(page)
-    if ("error" in result) {
-      console.error(`Failed: ${page}: ${result.error}`)
-      failed.push(page)
+  for (const pageName of pages) {
+    const page = await producePage(pageName)
+    if ("error" in page) {
+      console.error(`Failed: ${pageName}: ${page.error}`)
+      failed.push(pageName)
       continue
     }
-    const fileName = page === "home" ? "index" : page
+    const fileName = pageName === "home" ? "index" : pageName
     const outputFile = `${CONFIG.OUT_DIR}/${fileName}.html`
-    await fs.promises.writeFile(outputFile, result.html, "utf-8")
+    await fs.promises.writeFile(outputFile, page.html, "utf-8")
     console.log(`Generated: ${outputFile}`)
   }
 

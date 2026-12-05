@@ -24,7 +24,7 @@
   }
   ```
 
-- **`metadata/required`** — `title` and `description` are required by the type only. Nothing checks them at runtime.
+- **`metadata/required`** — `title` and `description` are required by the type only. Nothing checks at runtime that they're set; only their types are checked (see `errors/page/checks`).
 - **`metadata/merge`** — A page's metadata is the site's, overridden entry by entry by its layout's, then by its own. An entry set to `""` or `undefined` overrides too, so it has no value and renders no tag. In development, edits show on the next request (see `page/module/fresh`).
 - **`metadata/no-defaults`** — unbundle adds no metadata of its own.
 

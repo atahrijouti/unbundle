@@ -13,3 +13,6 @@ export const debounce = <T extends (...args: unknown[]) => void>(
 export const logTag = (tag: string, msg: string) => {
   console.log(`${tag.padEnd(10)} ${msg}`)
 }
+
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value)

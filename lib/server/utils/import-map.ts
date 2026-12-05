@@ -1,25 +1,37 @@
 import fs from "node:fs"
-import { describe, isObject, relativePath } from "./messages"
+import { isRecord } from "./functions"
+import * as messages from "./messages"
 
 export const readImportMap = async (filePath: string): Promise<Record<string, string> | null> => {
   if (!fs.existsSync(filePath)) return null
 
-  const file = relativePath(filePath)
+  const displayPath = messages.displayPath(filePath)
+  let text: string
+  try {
+    text = await fs.promises.readFile(filePath, "utf-8")
+  } catch (err) {
+    throw new Error(`Failed to load ${displayPath}: ${err}`, { cause: err })
+  }
+
   let importMap: unknown
   try {
-    importMap = JSON.parse(await fs.promises.readFile(filePath, "utf-8"))
+    importMap = JSON.parse(text)
   } catch (err) {
-    throw new Error(`Import map isn't valid JSON: ${file}: ${(err as Error).message}`, {
+    throw new Error(`Import map isn't valid JSON: ${displayPath}: ${(err as Error).message}`, {
       cause: err,
     })
   }
 
-  if (!isObject(importMap)) {
-    throw new Error(`Import map is ${describe(importMap)}, not an object of strings: ${file}`)
+  if (!isRecord(importMap)) {
+    throw new Error(
+      `Import map is ${messages.describe(importMap)}, not an object of strings: ${displayPath}`,
+    )
   }
   for (const [name, target] of Object.entries(importMap)) {
     if (typeof target !== "string") {
-      throw new Error(`Import map entry "${name}" is ${describe(target)}, not a string: ${file}`)
+      throw new Error(
+        `Import map entry "${name}" is ${messages.describe(target)}, not a string: ${displayPath}`,
+      )
     }
   }
 
