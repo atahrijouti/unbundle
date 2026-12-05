@@ -23,18 +23,34 @@ const build = async () => {
     process.exit(1)
   }
 
-  await fs.promises.cp(CONFIG.PUBLIC_FOLDER, CONFIG.OUT_DIR, { recursive: true })
+  if (fs.existsSync(CONFIG.PUBLIC_FOLDER)) {
+    await fs.promises.cp(CONFIG.PUBLIC_FOLDER, CONFIG.OUT_DIR, { recursive: true })
+  }
   await fs.promises.cp(CONFIG.DIST_FOLDER, CONFIG.OUT_DIR, { recursive: true })
 
+  const failed: string[] = []
   for (const page of pages) {
-    const { html } = await assemblePage(page)
+    const result = await assemblePage(page)
+    if ("error" in result) {
+      console.error(`Failed: ${page}: ${result.error}`)
+      failed.push(page)
+      continue
+    }
     const fileName = page === "home" ? "index" : page
     const outputFile = `${CONFIG.OUT_DIR}/${fileName}.html`
-    await fs.promises.writeFile(outputFile, html, "utf-8")
+    await fs.promises.writeFile(outputFile, result.html, "utf-8")
     console.log(`Generated: ${outputFile}`)
+  }
+
+  if (failed.length > 0) {
+    console.error(`${failed.length} of ${pages.length} pages failed: ${failed.join(", ")}`)
+    process.exit(1)
   }
 
   console.log("Build completed successfully!")
 }
 
-build().catch(console.error)
+build().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})

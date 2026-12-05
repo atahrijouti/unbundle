@@ -8,4 +8,4 @@
 
 - **`build/out-reset`** — The output folder is emptied first.
 - **`build/write`** — The static folder, then the staging folder, then each page's HTML are written to the output folder; a later file wins over an earlier one with the same name.
-- **`build/html`** — Pages are written one at a time, in the order the folders are listed, whatever their status: a page that fails a check is written as its error page (see `errors/page/error-page`).
+- **`build/html`** — Pages are written one at a time, in the order the folders are listed, each logging `Generated: <file>` on stdout. A page that fails gets no HTML file: `Failed: <page>: <message>` goes to stderr as it fails, and the build goes on with the next page (see `errors/page/checks`, `errors/build/exit`).
