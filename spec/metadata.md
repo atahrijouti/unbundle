@@ -30,7 +30,7 @@
 
 ## Title
 
-- **`metadata/title`** — The title fills the title placeholder (see `layout/placeholders/form`). Without a title, the page shows the text `undefined` there. A title that isn't a string is written as text, except a function: it's called, and what it returns becomes the title.
+- **`metadata/title`** — The title fills the title placeholder (see `layout/placeholders/form`). Without a title, the page shows the text `undefined` there. A function title is called, and the string it returns becomes the title. Any other title that isn't a string, and a function title that throws or doesn't return a string, fails the page (see `errors/page/checks`).
 
 ## Tags
 
@@ -44,7 +44,7 @@
   | `manifest`     | `<link rel="manifest" href="…" />`              |
   | `icon`         | `<link rel="icon" href="…" type="image/png" />` |
 
-- **`metadata/tags/types`** — `description`, `theme-color` and `color-scheme` are expected to be strings. Falsy values such as `0` or `false` are skipped, like `""`; any other value that isn't a string, such as a number or an object, is an unchecked error (see `errors/page/unchecked`). `manifest` and `icon` are written as text, whatever their type.
+- **`metadata/tags/types`** — `description`, `theme-color`, `color-scheme`, `manifest` and `icon` must be strings. Falsy values such as `0` or `false` are skipped, like `""`; any other value that isn't a string, such as a number or an object, fails the page (see `errors/page/checks`).
 - **`metadata/tags/order`** — Tags come out in the order their keys first appear: the site's keys in the order the site wrote them, then keys only the layout adds, then keys only the page adds. A layout or page that overrides a key changes its value, not its position.
 - **`metadata/tags/escaping`** — In the three `<meta>` values, `"` becomes `&quot;` and `'` becomes `&#39;`. Formatting (see `layout/format`) then turns `&quot;` back into `"` inside a single-quoted attribute, so only `&#39;` shows in the finished HTML. Nothing else is escaped (`&`, `<`, `>`); the title and the `<link>` hrefs aren't escaped at all.
 - **`metadata/tags/urls`** — `manifest` and `icon` are written as given. The base URL isn't added.

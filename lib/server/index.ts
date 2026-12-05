@@ -6,7 +6,7 @@ import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { WebSocketServer, type WebSocket } from "ws"
 
-import { assemblePage } from "./assemble-page"
+import { assemblePage, errorPageHtml } from "./assemble-page"
 import { copyNodeModulesDependencies, prepareDist, transpileTsFiles } from "./transpile"
 import { getPages, SERVED_MIME_TYPES } from "./utils/lib"
 import { debounce } from "./utils/functions"
@@ -115,7 +115,13 @@ const server = createServer(async (req, res) => {
   if (pages.has(pageName)) {
     console.log(`Route :\t ${pageName} - ${Date.now()}`)
     const page = await assemblePage(pageName)
-    res.writeHead(page.status, { "Content-Type": "text/html" })
+    if ("error" in page) {
+      console.error(page.error)
+      res.writeHead(500, { "Content-Type": "text/html" })
+      res.end(errorPageHtml(pageName, page.error))
+      return
+    }
+    res.writeHead(200, { "Content-Type": "text/html" })
     res.end(page.html)
     return
   }

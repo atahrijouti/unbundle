@@ -1,4 +1,4 @@
-# Build failures
+# 0008 — Build failures
 
 ## Why
 
@@ -55,7 +55,7 @@ All the new checks go into `errors/page/checks`.
 ### Dev server
 
 - It uses the same checks and messages. Every error while producing a page becomes an error page with status 500, contract or thrown, and the dev server keeps running (`errors/page/unchecked`, `errors/dev-server/crash`, `errors/import-map`).
-- The error page escapes its message, so an error that quotes HTML, such as Prettier's, shows as text (`errors/page/error-page`).
+- The error page escapes its message, so an error that quotes HTML, such as Prettier's, shows as text, and shows it in a `<pre>`, so stack traces keep their lines (`errors/page/error-page`).
 - Its other crashes, such as a missing `app/` folder, stay as they are.
 
 ### CI
@@ -74,7 +74,7 @@ No tests yet: there are none to update. The sample site build in CI is the first
 
 ## Spec
 
-Changes `build/html`, `errors/page/checks`, `errors/page/error-page`, `errors/page/unchecked`, `errors/import-map`, `errors/static`, `errors/build/exit`, `errors/config`, `errors/dev-server/crash`, `metadata/title`, `metadata/tags/types`, `page/module/content` and `import-map/file/format`.
+Changes `build/html`, `errors/page/checks`, `errors/page/error-page`, `errors/page/unchecked`, `errors/import-map`, `errors/static`, `errors/build/exit`, `errors/config`, `errors/dev-server/crash`, `metadata/title`, `metadata/tags/types`, `page/module/content` and `import-map/file/format`. Adds `errors/page/messages`, for how messages name the cause and the file.
 
 ## TODO.md
 
