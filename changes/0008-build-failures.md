@@ -50,7 +50,8 @@ All the new checks go into `errors/page/checks`.
 - When every page succeeds, the build ends with `Build completed successfully!` on stdout and exits 0. Otherwise it ends with a summary on stderr, such as `2 of 5 pages failed: about, blog`, and exits 1.
 - An error outside a page, while emptying the output folder, copying into it or writing a page's file, stops the build at once with exit code 1, like an error while filling the staging folder already does (`errors/build/exit`).
 - An error nothing handles, such as a Promise rejected that nothing waits on, still stops the build with Node's own message and exit code 1 (`errors/unhandled`).
-- A missing `app/` folder or a config that fails to load already exits 1; the spec says 1 instead of non-zero (`errors/build/exit`, `errors/config`).
+- A config that fails to load already exits 1; the spec says 1 instead of non-zero (`errors/build/exit`, `errors/config`).
+- A missing `app/` folder already exits 1. It now says so, with `Can't list pages: src/app` instead of Node's error, before doing anything else (`errors/listing`).
 - A missing static folder isn't an error: nothing is copied from it, and the build carries on (`errors/static`).
 
 ### Dev server
@@ -58,7 +59,8 @@ All the new checks go into `errors/page/checks`.
 - It uses the same checks and messages. Every error while producing a page becomes an error page with status 500, contract or thrown, and the dev server keeps running (`errors/page/unchecked`, `errors/dev-server/crash`, `errors/import-map`).
 - The error page escapes its message, so an error that quotes HTML, such as Prettier's, shows as text (`errors/page/error-page`).
 - The error page shows its message in a `<pre>` instead of a `<p>`, so stack traces keep their lines (`errors/page/error-page`).
-- Its other crashes, such as a missing `app/` folder or an error nothing handles, stay as they are (`errors/unhandled`).
+- A missing `app/` folder no longer stops it. It checks on every request: while the folder is missing, it logs `Can't list pages: src/app` and answers every request with the error page, with status 500 (`errors/listing`, `dev-server/serve/order`, `errors/dev-server/crash`).
+- Its other crashes, such as an error nothing handles, stay as they are (`errors/unhandled`).
 
 ### CI
 
@@ -76,12 +78,12 @@ No tests yet: there are none to update. The sample site build in CI is the first
 
 ## Spec
 
-Changes `build/html`, `dev-server/serve/requests`, `errors/page/checks`, `errors/page/error-page`, `errors/page/unchecked`, `errors/import-map`, `errors/static`, `errors/build/exit`, `errors/config`, `errors/dev-server/crash`, `metadata/required`, `metadata/title`, `metadata/tags/types`, `page/module/content` and `import-map/file/format`. Adds `errors/page/messages`, for how messages name the cause and the file, and `errors/unhandled`.
+Changes `build/html`, `dev-server/serve/order`, `dev-server/serve/requests`, `errors/page/checks`, `errors/page/error-page`, `errors/page/unchecked`, `errors/import-map`, `errors/static`, `errors/build/exit`, `errors/config`, `errors/dev-server/crash`, `metadata/required`, `metadata/title`, `metadata/tags/types`, `page/module/content` and `import-map/file/format`. Adds `errors/page/messages`, for how messages name the cause and the file, `errors/listing` and `errors/unhandled`.
 
 ## TODO.md
 
 - Settles "Build failures" and "Sample site in CI".
-- From "Dev server errors", settles `errors/page/unchecked`, `errors/page/checks` and the escaping half of `errors/page/error-page`, and narrows `errors/dev-server/crash` to errors outside producing a page.
+- From "Dev server errors", settles `errors/page/unchecked`, `errors/page/checks` and the escaping half of `errors/page/error-page`, and narrows `errors/dev-server/crash` to errors outside producing a page. A missing `app/` folder is settled too (`errors/listing`).
 - Replaces `metadata/required` under "Metadata output" with an item under "To decide":
 
   > **`metadata/required`** — Explore making `title` optional, with a missing title filling `{{title}}` with an empty string, and `description` optional the same way. Needs exploration first: a layout writes `<title>{{title}}</title>`, so an optional title can leave an empty `<title>` element, and that raises questions about behavior, about what the placeholder means, and about how authors will understand it.

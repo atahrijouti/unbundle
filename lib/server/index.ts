@@ -8,9 +8,9 @@ import { WebSocketServer, type WebSocket } from "ws"
 
 import { errorPageHtml, producePage } from "./assemble-page"
 import { copyNodeModulesDependencies, prepareDist, transpileTsFiles } from "./transpile"
-import { getPages, SERVED_MIME_TYPES } from "./utils/lib"
+import { cantListPagesMessage, getPages, pagesFolder, SERVED_MIME_TYPES } from "./utils/lib"
 import { debounce } from "./utils/functions"
-import { copyKeepingStructure, remakeDir } from "./utils/fs"
+import { copyKeepingStructure, folderExists, remakeDir } from "./utils/fs"
 import { CONFIG } from "./config"
 import { version } from "../../package.json"
 
@@ -110,6 +110,15 @@ const serveStaticFile = async (
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost")
   const pageName = url.pathname === "/" ? "home" : url.pathname.slice(1)
+
+  const noPagesFolder = !folderExists(pagesFolder())
+  if (noPagesFolder) {
+    const message = cantListPagesMessage()
+    console.error(message)
+    res.writeHead(500, { "Content-Type": "text/html" })
+    res.end(errorPageHtml(pageName, message))
+    return
+  }
 
   const pages = new Set(getPages())
 

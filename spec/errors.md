@@ -27,6 +27,10 @@ What happens when something fails, in the build and in the dev server.
 
 - **`errors/page/unchecked`** — Any other error while producing a page fails it too, with the message `Unexpected error while producing the page:` followed by the original error and its stack trace.
 
+## Listing pages
+
+- **`errors/listing`** — When `<source folder>/app/` is missing or isn't a folder, pages can't be listed (see `page/folder/listing`), and the message is `Can't list pages: <source folder>/app`, such as `Can't list pages: src/app`. The build logs it on stderr and exits 1 before doing anything else (see `errors/build/exit`). The dev server checks on every request: while the folder is missing, it logs the message and answers every request with the error page, named after the page the URL would name, with status 500 (see `errors/page/error-page`), and keeps running.
+
 ## Unhandled errors
 
 - **`errors/unhandled`** — An error nothing in unbundle handles, such as a Promise rejected that nothing waits on, stops either command at once with Node's own message and exit code 1. In the build, the remaining pages aren't produced and no summary is printed.
@@ -52,8 +56,8 @@ What happens when something fails, in the build and in the dev server.
 
 ## Build exit code
 
-- **`errors/build/exit`** — A missing `app/` folder, a config that fails to load, or an error while filling the staging folder exits 1 before any page is produced (see `errors/config`, `errors/staging/build`). An error while emptying the output folder, copying into it, or writing a page's file is logged and stops the build at once, with exit code 1. When every page succeeds, the build ends with `Build completed successfully!` on stdout and exits 0. When any page fails, it ends with `<failed> of <total> pages failed: <pages>` on stderr, such as `2 of 5 pages failed: about, blog`, and exits 1. An error nothing handles stops it sooner (see `errors/unhandled`).
+- **`errors/build/exit`** — A missing `app/` folder, a config that fails to load, or an error while filling the staging folder exits 1 before any page is produced (see `errors/listing`, `errors/config`, `errors/staging/build`). An error while emptying the output folder, copying into it, or writing a page's file is logged and stops the build at once, with exit code 1. When every page succeeds, the build ends with `Build completed successfully!` on stdout and exits 0. When any page fails, it ends with `<failed> of <total> pages failed: <pages>` on stderr, such as `2 of 5 pages failed: about, blog`, and exits 1. An error nothing handles stops it sooner (see `errors/unhandled`).
 
 ## Dev server crash
 
-- **`errors/dev-server/crash`** — A missing `app/` folder stops the dev server. So does failing to empty the staging folder, or a missing source folder, at start, and any error nothing handles (see `errors/unhandled`). Open pages then reload once and show the browser's error page (see `dev-server/reload/reconnect`). An error while producing a page doesn't stop it (see `errors/page/error-page`).
+- **`errors/dev-server/crash`** — Failing to empty the staging folder, or a missing source folder, at start stops the dev server, and so does any error nothing handles (see `errors/unhandled`). Open pages then reload once and show the browser's error page (see `dev-server/reload/reconnect`). An error while producing a page doesn't stop it (see `errors/page/error-page`), and neither does a missing `app/` folder (see `errors/listing`).

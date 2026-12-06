@@ -3,10 +3,17 @@
 import fs from "node:fs"
 import { producePage } from "./assemble-page"
 import { prepareDist } from "./transpile"
-import { getPages } from "./utils/lib"
+import { cantListPagesMessage, getPages, pagesFolder } from "./utils/lib"
+import { folderExists } from "./utils/fs"
 import { CONFIG } from "./config"
 
 process.env.NODE_ENV ??= "production"
+
+const noPagesFolder = !folderExists(pagesFolder())
+if (noPagesFolder) {
+  console.error(cantListPagesMessage())
+  process.exit(1)
+}
 
 const pages = getPages()
 
