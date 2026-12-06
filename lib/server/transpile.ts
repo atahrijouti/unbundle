@@ -5,12 +5,12 @@ import path from "node:path"
 import { copyKeepingStructure, listAllFiles } from "./utils/fs"
 import { CONFIG } from "./config"
 import { logTag } from "./utils/functions"
-import { readImportMap } from "./utils/import-map"
+import * as importMapUtils from "./utils/import-map"
 
 export const copyNodeModulesDependencies = async () => {
   let nodeModulesPromises: Promise<void>[] = []
 
-  const importMap = await readImportMap(`${CONFIG.SRC_FOLDER}/import-map.json`)
+  const importMap = await importMapUtils.read(`${CONFIG.SRC_FOLDER}/import-map.json`)
   if (importMap) {
     nodeModulesPromises = Object.values(importMap)
       .filter((target) => target.startsWith("./node_modules/"))

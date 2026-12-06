@@ -43,7 +43,10 @@ const build = async () => {
       failed.push(pageName)
       continue
     }
-    const fileName = pageName === "home" ? "index" : pageName
+    let fileName = pageName
+    if (pageName === "home") {
+      fileName = "index"
+    }
     const outputFile = `${CONFIG.OUT_DIR}/${fileName}.html`
     await fs.promises.writeFile(outputFile, page.html, "utf-8")
     console.log(`Generated: ${outputFile}`)

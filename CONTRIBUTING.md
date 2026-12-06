@@ -11,7 +11,7 @@
 
 - `sample-site/` is a site that runs on this checkout: the pnpm workspace links it to unbundle, bins included. It uses every feature a site can use, each once.
 - `pnpm sample` builds unbundle and starts the sample site's dev server. `pnpm sample:build` builds unbundle and writes the sample site to `sample-site/out/`. After a change to unbundle, restart the dev server.
-- Try changes on the sample site first, and on a throwaway site for cases it doesn't cover, such as errors.
+- Try changes on the sample site first, and on a throwaway site in `scratch/` for cases it doesn't cover, such as errors. Git ignores `scratch/`, and so does `pnpm check`.
 - `pnpm check` covers it too, with its own `tsconfig.json` and ESLint config.
 - The PR workflow runs `pnpm sample:build` after `pnpm check`, so a change that breaks a page of the sample site fails the PR.
 

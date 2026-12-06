@@ -6,7 +6,7 @@ import prettier from "prettier"
 import type { Metadata, Module } from "../types"
 import { html } from "../client/tags"
 import { CONFIG } from "./config"
-import { readImportMap } from "./utils/import-map"
+import * as importMapUtils from "./utils/import-map"
 import { isRecord } from "./utils/functions"
 import * as messages from "./utils/messages"
 
@@ -106,7 +106,10 @@ export const producePage = async (pageName: string): Promise<PageResult> => {
 
 const assemblePage = async (pageName: string): Promise<PageResult> => {
   const fail = (error: string) => ({ error })
-  const cacheBuster = process.env.NODE_ENV === "development" ? `?t=${Date.now()}` : ""
+  let cacheBuster = ""
+  if (process.env.NODE_ENV === "development") {
+    cacheBuster = `?t=${Date.now()}`
+  }
 
   const pageDir = path.resolve(`./src/app/${pageName}`)
   const modulePath = path.join(pageDir, "index.ts")
@@ -214,7 +217,7 @@ const assemblePage = async (pageName: string): Promise<PageResult> => {
 
   let importMap: Record<string, string> | null
   try {
-    importMap = await readImportMap("./src/import-map.json")
+    importMap = await importMapUtils.read("./src/import-map.json")
   } catch (err) {
     return fail((err as Error).message)
   }
@@ -233,24 +236,14 @@ const assemblePage = async (pageName: string): Promise<PageResult> => {
   let scriptsHtml = ""
 
   if (importMap) {
-    const renderImportmap =
-      CONFIG.BASE_URL === "/"
-        ? JSON.stringify(importMap)
-        : JSON.stringify(
-            Object.fromEntries(
-              Object.entries(importMap).map(([key, val]) => {
-                let newVal = val
-                if (val.startsWith("./")) {
-                  newVal = val.replace(/^\.\//, CONFIG.BASE_URL)
-                }
-                return [key, newVal]
-              }),
-            ),
-          )
+    if (CONFIG.BASE_URL !== "/") {
+      importMap = importMapUtils.prefixRelativePaths(importMap, CONFIG.BASE_URL)
+    }
+    const importMapJson = JSON.stringify(importMap)
 
     scriptsHtml += html`<script type="importmap">
       {
-        "imports": ${renderImportmap}
+        "imports": ${importMapJson}
       }
     </script>`
   }
