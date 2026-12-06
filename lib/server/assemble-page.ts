@@ -173,15 +173,14 @@ const assemblePage = async (pageName: string): Promise<PageResult> => {
   }
 
   let syncScriptsHtml = ""
-  try {
-    for (const dir of [layoutDir, pageDir]) {
-      const syncPath = path.join(dir, "sync.ts")
-      if (fs.existsSync(syncPath)) {
-        syncScriptsHtml += await compileSyncScript(syncPath)
-      }
+  for (const dir of [layoutDir, pageDir]) {
+    const syncPath = path.join(dir, "sync.ts")
+    if (!fs.existsSync(syncPath)) continue
+    try {
+      syncScriptsHtml += await compileSyncScript(syncPath)
+    } catch (err) {
+      return fail(`Failed to compile ${messages.displayPath(syncPath)}: ${err}`)
     }
-  } catch (err) {
-    return fail(`${err}`)
   }
 
   const metadata: Record<string, unknown> = {}

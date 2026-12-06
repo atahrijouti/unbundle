@@ -49,6 +49,7 @@ All the new checks go into `errors/page/checks`.
 - Each failed page is reported once, on stderr, as it fails, with the page, the reason and the file. Each page that succeeds still logs `Generated: <file>` on stdout.
 - When every page succeeds, the build ends with `Build completed successfully!` on stdout and exits 0. Otherwise it ends with a summary on stderr, such as `2 of 5 pages failed: about, blog`, and exits 1.
 - An error outside a page, while emptying the output folder, copying into it or writing a page's file, stops the build at once with exit code 1, like an error while filling the staging folder already does (`errors/build/exit`).
+- An error nothing handles, such as a Promise rejected that nothing waits on, still stops the build with Node's own message and exit code 1 (`errors/unhandled`).
 - A missing `app/` folder or a config that fails to load already exits 1; the spec says 1 instead of non-zero (`errors/build/exit`, `errors/config`).
 - A missing static folder isn't an error: nothing is copied from it, and the build carries on (`errors/static`).
 
@@ -57,7 +58,7 @@ All the new checks go into `errors/page/checks`.
 - It uses the same checks and messages. Every error while producing a page becomes an error page with status 500, contract or thrown, and the dev server keeps running (`errors/page/unchecked`, `errors/dev-server/crash`, `errors/import-map`).
 - The error page escapes its message, so an error that quotes HTML, such as Prettier's, shows as text (`errors/page/error-page`).
 - The error page shows its message in a `<pre>` instead of a `<p>`, so stack traces keep their lines (`errors/page/error-page`).
-- Its other crashes, such as a missing `app/` folder, stay as they are.
+- Its other crashes, such as a missing `app/` folder or an error nothing handles, stay as they are (`errors/unhandled`).
 
 ### CI
 
@@ -75,7 +76,7 @@ No tests yet: there are none to update. The sample site build in CI is the first
 
 ## Spec
 
-Changes `build/html`, `dev-server/serve/requests`, `errors/page/checks`, `errors/page/error-page`, `errors/page/unchecked`, `errors/import-map`, `errors/static`, `errors/build/exit`, `errors/config`, `errors/dev-server/crash`, `metadata/required`, `metadata/title`, `metadata/tags/types`, `page/module/content` and `import-map/file/format`. Adds `errors/page/messages`, for how messages name the cause and the file.
+Changes `build/html`, `dev-server/serve/requests`, `errors/page/checks`, `errors/page/error-page`, `errors/page/unchecked`, `errors/import-map`, `errors/static`, `errors/build/exit`, `errors/config`, `errors/dev-server/crash`, `metadata/required`, `metadata/title`, `metadata/tags/types`, `page/module/content` and `import-map/file/format`. Adds `errors/page/messages`, for how messages name the cause and the file, and `errors/unhandled`.
 
 ## TODO.md
 
