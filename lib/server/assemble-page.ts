@@ -73,7 +73,7 @@ const assembleMetadata = (metadata: Metadata) => {
 export type PageResult = { html: string } | { error: string }
 
 export const errorPageHtml = (pageName: string, message: string) =>
-  `<title>${pageName} - 500</title><pre>${messages.escapeHtml(message)}</pre>${HMR_STRING}`
+  `<title>${messages.escapeHtml(pageName)} - 500</title><pre>${messages.escapeHtml(message)}</pre>${HMR_STRING}`
 
 const importModule = async <T>(filePath: string, cacheBuster: string): Promise<T | null> => {
   if (!fs.existsSync(filePath)) return null

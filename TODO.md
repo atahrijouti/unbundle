@@ -2,13 +2,6 @@
 
 The backlog, in the order to work through it. Each group above "To decide" is one change: write its proposal, then build it (see `CONTRIBUTING.md`). Items name the spec rule they change.
 
-## Dev server errors
-
-- **`errors/dev-server/crash`** — Catch errors while answering a request that happen outside producing a page, and return a 500 page instead of stopping.
-- **`errors/page/error-page`** — Live reload only in development.
-- **`errors/staging/sync`** — Don't reload after a failed sync.
-- **`errors/staging/dev-server`** — Show errors from filling the staging folder in the browser too, on the page being viewed, not only in the log.
-
 ## Tests from the spec
 
 - Write tests from the spec. Explore how thoroughly first. Things known so far:
@@ -73,6 +66,7 @@ The backlog, in the order to work through it. Each group above "To decide" is on
 
 ## To decide
 
+- **`errors/staging/dev-server`** — Explore keeping track of transpilation errors and ways to display them on screen.
 - **`metadata/required`** — Explore making `title` optional, with a missing title filling `{{title}}` with an empty string, and `description` optional the same way. Needs exploration first: a layout writes `<title>{{title}}</title>`, so an optional title can leave an empty `<title>` element, and that raises questions about behavior, about what the placeholder means, and about how authors will understand it.
 - **`page/module/content`** — Allow a page without `content`, or a `content()` that returns `null` or `undefined`, filling `<!-- {{content}} -->` with nothing.
 - **`layout/folder/files`** — Go through the names of the files unbundle reads from a layout's and a page's folder (`layout.html`, `metadata.ts`, `styles.css`, `sync.ts`, `global.ts`, `index.ts`) and pick the clearest name for each, for example `layout.css` rather than `styles.css` in a layout, or decide that the folder name already says enough.
