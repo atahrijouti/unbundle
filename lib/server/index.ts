@@ -2,7 +2,7 @@
 
 import fs from "node:fs"
 import path from "node:path"
-import { createServer } from "node:http"
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import type { AddressInfo } from "node:net"
 import { WebSocketServer, type WebSocket } from "ws"
 
@@ -11,6 +11,7 @@ import { copyNodeModulesDependencies, prepareDist, transpileTsFiles } from "./tr
 import { cantListPagesMessage, getPages, pagesFolder, SERVED_MIME_TYPES } from "./utils/lib"
 import { debounce } from "./utils/functions"
 import { copyKeepingStructure, folderExists, remakeDir } from "./utils/fs"
+import * as messages from "./utils/messages"
 import { CONFIG } from "./config"
 import { version } from "../../package.json"
 
@@ -114,7 +115,7 @@ const serveStaticFile = async (
   return { body, contentType }
 }
 
-const server = createServer(async (req, res) => {
+const answerRequest = async (req: IncomingMessage, res: ServerResponse) => {
   const url = new URL(req.url ?? "/", "http://localhost")
   let pageName = url.pathname.slice(1)
   if (url.pathname === "/") {
@@ -162,6 +163,17 @@ const server = createServer(async (req, res) => {
 
   res.writeHead(404, { "Content-Type": "text/html" })
   res.end("404 :-/")
+}
+
+const server = createServer(async (req, res) => {
+  try {
+    await answerRequest(req, res)
+  } catch (err) {
+    const message = `Unexpected error while answering the request: ${messages.errorDetails(err)}`
+    console.error(message)
+    res.writeHead(500, { "Content-Type": "text/html" })
+    res.end(errorPageHtml(req.url ?? "/", message))
+  }
 })
 
 const listen = (port: number): Promise<AddressInfo> => {

@@ -21,7 +21,7 @@ What happens when something fails, in the build and in the dev server.
   In the build, a `sync.ts` that doesn't compile never gets this far: it fails while filling the staging folder (see `errors/staging/build`). So does an invalid import map (see `errors/import-map`).
 
 - **`errors/page/messages`** — A message says what went wrong and in which file, with the path relative to the site's root. When a value is wrong, it says what kind of value it got and what was expected, such as `content() returned a Promise, not a string: src/app/about/index.ts`. When something throws, it says which step failed, followed by the original error: its message when a file fails to load or compile, and its stack trace too when author code or Prettier throws while running.
-- **`errors/page/error-page`** — In the dev server, a page that fails gets `<title><page> - 500</title><pre><message></pre>` instead of the layout, unformatted, with status 500, and the message is logged. The message is escaped, so an error that quotes HTML shows as text. The page includes live reload, in every mode. The build writes no error pages (see `build/html`).
+- **`errors/page/error-page`** — In the dev server, a page that fails gets `<title><page> - 500</title><pre><message></pre>` instead of the layout, unformatted, with status 500, and the message is logged. The page name and the message are escaped, so an error that quotes HTML shows as text. The page includes live reload, in every mode. The build writes no error pages (see `build/html`).
 
 ## Unchecked page errors
 
@@ -60,4 +60,4 @@ What happens when something fails, in the build and in the dev server.
 
 ## Dev server crash
 
-- **`errors/dev-server/crash`** — Failing to empty the staging folder, or a missing source folder, at start stops the dev server, and so does any error nothing handles (see `errors/unhandled`). Open pages then reload once and show the browser's error page (see `dev-server/reload/reconnect`). An error while producing a page doesn't stop it (see `errors/page/error-page`), and neither does a missing `app/` folder (see `errors/listing`).
+- **`errors/dev-server/crash`** — Failing to empty the staging folder, or a missing source folder, at start stops the dev server, and so does any error nothing handles (see `errors/unhandled`). Open pages then reload once and show the browser's error page (see `dev-server/reload/reconnect`). An error while producing a page doesn't stop it (see `errors/page/error-page`), and neither does a missing `app/` folder (see `errors/listing`). Nor does any other error while answering a request, such as a file that can't be read or a path `new URL` rejects, like `//`: the request gets the error page, named after the URL as requested, query string included, with status 500 and the message `Unexpected error while answering the request:` followed by the original error and its stack trace (see `errors/page/error-page`).
