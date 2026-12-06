@@ -4,7 +4,7 @@ The backlog, in the order to work through it. Each group above "To decide" is on
 
 ## Dev server errors
 
-- **`errors/dev-server/crash`** — Catch errors while answering a request that happen outside producing a page, such as a missing `app/` folder, and return a 500 page instead of stopping.
+- **`errors/dev-server/crash`** — Catch errors while answering a request that happen outside producing a page, and return a 500 page instead of stopping.
 - **`errors/page/error-page`** — Live reload only in development.
 - **`errors/staging/sync`** — Don't reload after a failed sync.
 - **`errors/staging/dev-server`** — Show errors from filling the staging folder in the browser too, on the page being viewed, not only in the log.
