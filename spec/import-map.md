@@ -2,7 +2,7 @@
 
 ## File
 
-- **`import-map/file/format`** — The import map is `src/import-map.json`, optional: a flat `{ "<name>": "<path>" }` object. unbundle wraps it in the browser's `imports` key when it writes the tag (see `import-map/tag`).
+- **`import-map/file/format`** — The import map is `src/import-map.json`, optional: a flat `{ "<name>": "<path>" }` object of strings. Anything else fails (see `errors/import-map`). unbundle wraps it in the browser's `imports` key when it writes the tag (see `import-map/tag`).
 - **`import-map/file/ships`** — `import-map.json` itself reaches the site like any other source file.
 
 ## Tag

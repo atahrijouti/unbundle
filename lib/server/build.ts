@@ -1,12 +1,19 @@
 #!/usr/bin/env node
 
 import fs from "node:fs"
-import { assemblePage } from "./assemble-page"
+import { producePage } from "./assemble-page"
 import { prepareDist } from "./transpile"
-import { getPages } from "./utils/lib"
+import { cantListPagesMessage, getPages, pagesFolder } from "./utils/lib"
+import { folderExists } from "./utils/fs"
 import { CONFIG } from "./config"
 
 process.env.NODE_ENV ??= "production"
+
+const noPagesFolder = !folderExists(pagesFolder())
+if (noPagesFolder) {
+  console.error(cantListPagesMessage())
+  process.exit(1)
+}
 
 const pages = getPages()
 
@@ -23,18 +30,34 @@ const build = async () => {
     process.exit(1)
   }
 
-  await fs.promises.cp(CONFIG.PUBLIC_FOLDER, CONFIG.OUT_DIR, { recursive: true })
+  if (fs.existsSync(CONFIG.PUBLIC_FOLDER)) {
+    await fs.promises.cp(CONFIG.PUBLIC_FOLDER, CONFIG.OUT_DIR, { recursive: true })
+  }
   await fs.promises.cp(CONFIG.DIST_FOLDER, CONFIG.OUT_DIR, { recursive: true })
 
-  for (const page of pages) {
-    const { html } = await assemblePage(page)
-    const fileName = page === "home" ? "index" : page
+  const failed: string[] = []
+  for (const pageName of pages) {
+    const page = await producePage(pageName)
+    if ("error" in page) {
+      console.error(`Failed: ${pageName}: ${page.error}`)
+      failed.push(pageName)
+      continue
+    }
+    const fileName = pageName === "home" ? "index" : pageName
     const outputFile = `${CONFIG.OUT_DIR}/${fileName}.html`
-    await fs.promises.writeFile(outputFile, html, "utf-8")
+    await fs.promises.writeFile(outputFile, page.html, "utf-8")
     console.log(`Generated: ${outputFile}`)
+  }
+
+  if (failed.length > 0) {
+    console.error(`${failed.length} of ${pages.length} pages failed: ${failed.join(", ")}`)
+    process.exit(1)
   }
 
   console.log("Build completed successfully!")
 }
 
-build().catch(console.error)
+build().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})

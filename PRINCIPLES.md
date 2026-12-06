@@ -40,6 +40,10 @@ unbundle doesn't claim to scale today. It should get there gradually without bun
 
 Code that isn't the author's matters less for readability: it often arrives minified, and it ships as published. What matters is size: a site shouldn't pull in more than it needs.
 
+## Same in the dev server and the build
+
+The dev server and the build produce pages the same way, with the same checks and the same messages. The dev server only adds what makes working on the site better, such as live reload and showing errors in the browser.
+
 ## Conventions first
 
 Sites follow fixed conventions for where things live. Ways to configure them can come where possible, but aren't a priority.

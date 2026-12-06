@@ -8,6 +8,9 @@ export const remakeDir = async (dir: string) => {
   await fsPromises.mkdir(dir, { recursive: true })
 }
 
+export const folderExists = (dir: string) =>
+  fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory() ?? false
+
 export const copyKeepingStructure = async (node: string, srcRoot: string, destRoot: string) => {
   if (!fs.existsSync(node)) return
   const fileRelativePath = path.relative(srcRoot, node)

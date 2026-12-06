@@ -26,7 +26,7 @@
   export const ready: () => void // optional
   ```
 
-- **`page/module/content`** — `content()` is called once each time the page is produced, with no arguments, and isn't awaited. What it returns fills `<!-- {{content}} -->`.
+- **`page/module/content`** — `content()` is called once each time the page is produced, with no arguments, and isn't awaited. It must return a string, which fills `<!-- {{content}} -->`; anything else, a Promise from an `async` `content` included, fails the page (see `errors/page/checks`).
 - **`page/module/ready`** — If the module's source contains the text `export const ready`, unbundle appends `document.addEventListener("DOMContentLoaded", ready)` to the page's `index.js`, after its code and before its exports, so the site ships a modified copy of the module. It's a text match: `export function ready` and `export { ready }` aren't detected, while `export const readyCount`, or the text in a comment, is, and the script then throws as soon as it loads, since that `ready` doesn't exist. Only a page's own `index.ts` is checked, and only when its path ends in `src/app/<page>/index.ts` (see `config/file/keys`).
 - **`page/module/fresh`** — In development, each request reloads the page's module, the site's `src/metadata.ts` and the layout's `metadata.ts`, so edits to them show up without a restart. Modules they import are not reloaded until the dev server restarts. The layout file, the `sync.ts` files and the import map are read again on every request, in any mode.
 

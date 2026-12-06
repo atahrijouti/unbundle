@@ -1,6 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { CONFIG } from "../config"
+import { displayPath } from "./messages"
 
 export const SERVED_MIME_TYPES: Record<string, string> = {
   ".html": "text/html",
@@ -18,8 +19,12 @@ export const SERVED_MIME_TYPES: Record<string, string> = {
   ".webp": "image/webp",
 }
 
+export const pagesFolder = () => path.join(CONFIG.SRC_FOLDER, "app")
+
+export const cantListPagesMessage = () => `Can't list pages: ${displayPath(pagesFolder())}`
+
 export const getPages = () => {
   return fs
-    .readdirSync(path.join(CONFIG.SRC_FOLDER, "app"))
-    .filter((name) => fs.statSync(path.join(CONFIG.SRC_FOLDER, "app", name)).isDirectory())
+    .readdirSync(pagesFolder())
+    .filter((name) => fs.statSync(path.join(pagesFolder(), name)).isDirectory())
 }

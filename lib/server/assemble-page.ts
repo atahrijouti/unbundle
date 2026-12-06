@@ -6,6 +6,9 @@ import prettier from "prettier"
 import type { Metadata, Module } from "../types"
 import { html } from "../client/tags"
 import { CONFIG } from "./config"
+import { readImportMap } from "./utils/import-map"
+import { isRecord } from "./utils/functions"
+import * as messages from "./utils/messages"
 
 const HMR_STRING = `<script>
   {
@@ -26,12 +29,27 @@ const HMR_STRING = `<script>
   }
   </script>`
 
+const METADATA_KEYS = [
+  "title",
+  "description",
+  "theme-color",
+  "color-scheme",
+  "manifest",
+  "icon",
+] as const satisfies (keyof Metadata)[]
+type MetadataKey = (typeof METADATA_KEYS)[number]
+const isMetadataKey = (key: string): key is MetadataKey =>
+  (METADATA_KEYS as readonly string[]).includes(key)
+
 const assembleMetadata = (metadata: Metadata) => {
   const metaTags: string[] = []
   for (const [key, value] of Object.entries(metadata)) {
-    if (!value) continue
+    if (!value || !isMetadataKey(key)) continue
 
     switch (key) {
+      case "title":
+        // filled in its own step; listed to keep the switch exhaustive
+        break
       case "theme-color":
       case "color-scheme":
       case "description":
@@ -44,19 +62,18 @@ const assembleMetadata = (metadata: Metadata) => {
       case "icon":
         metaTags.push(html`<link rel="icon" href="${value}" type="image/png" />`)
         break
+      default:
+        key satisfies never
     }
   }
 
   return metaTags.join("\n")
 }
 
-const errorPage = (status: number, pageName: string, message: string) => {
-  console.error(message)
-  return {
-    status,
-    html: `<title>${pageName} - ${status}</title><p>${message}</p>${HMR_STRING}`,
-  }
-}
+export type PageResult = { html: string } | { error: string }
+
+export const errorPageHtml = (pageName: string, message: string) =>
+  `<title>${pageName} - 500</title><pre>${messages.escapeHtml(message)}</pre>${HMR_STRING}`
 
 const importModule = async <T>(filePath: string, cacheBuster: string): Promise<T | null> => {
   if (!fs.existsSync(filePath)) return null
@@ -79,63 +96,127 @@ const compileSyncScript = async (filePath: string) => {
   return `<script>(() => {\n${result.outputFiles[0]?.text ?? ""}\n})()</script>`
 }
 
-export const assemblePage = async (pageName: string): Promise<{ status: number; html: string }> => {
+export const producePage = async (pageName: string): Promise<PageResult> => {
+  try {
+    return await assemblePage(pageName)
+  } catch (err) {
+    return { error: `Unexpected error while producing the page: ${messages.errorDetails(err)}` }
+  }
+}
+
+const assemblePage = async (pageName: string): Promise<PageResult> => {
+  const fail = (error: string) => ({ error })
   const cacheBuster = process.env.NODE_ENV === "development" ? `?t=${Date.now()}` : ""
 
   const pageDir = path.resolve(`./src/app/${pageName}`)
   const modulePath = path.join(pageDir, "index.ts")
   const siteMetadataPath = path.resolve("./src/metadata.ts")
 
-  let siteMetadata: { metadata?: Metadata } | null
+  let siteMetadata: { metadata?: unknown } | null
   try {
-    siteMetadata = await importModule<{ metadata?: Metadata }>(siteMetadataPath, cacheBuster)
+    siteMetadata = await importModule(siteMetadataPath, cacheBuster)
   } catch (err) {
-    return errorPage(500, pageName, `Failed to load ${siteMetadataPath}: ${err}`)
+    return fail(`Failed to load ${messages.displayPath(siteMetadataPath)}: ${err}`)
   }
   if (siteMetadata?.metadata == null) {
-    return errorPage(500, pageName, `Missing metadata export: ${siteMetadataPath}`)
+    return fail(`Missing metadata export: ${messages.displayPath(siteMetadataPath)}`)
+  }
+  if (!isRecord(siteMetadata.metadata)) {
+    return fail(
+      `metadata export is ${messages.describe(siteMetadata.metadata)}, not an object: ${messages.displayPath(siteMetadataPath)}`,
+    )
   }
 
-  let module: Module | null
+  let module: Record<string, unknown> | null
   try {
-    module = await importModule<Module>(modulePath, cacheBuster)
+    module = await importModule(modulePath, cacheBuster)
   } catch (err) {
-    return errorPage(500, pageName, `Failed to load ${modulePath}: ${err}`)
+    return fail(`Failed to load ${messages.displayPath(modulePath)}: ${err}`)
   }
   if (module == null) {
-    return errorPage(500, pageName, `Can't access module: ${modulePath}`)
+    return fail(`Can't access module: ${messages.displayPath(modulePath)}`)
   }
   if (module.content == null) {
-    return errorPage(400, pageName, `Missing content export: ${modulePath}`)
+    return fail(`Missing content export: ${messages.displayPath(modulePath)}`)
+  }
+  const content = module.content
+  if (typeof content !== "function") {
+    return fail(
+      `content export is ${messages.describe(content)}, not a function: ${messages.displayPath(modulePath)}`,
+    )
+  }
+  if (module.metadata != null && !isRecord(module.metadata)) {
+    return fail(
+      `metadata export is ${messages.describe(module.metadata)}, not an object: ${messages.displayPath(modulePath)}`,
+    )
   }
 
-  const layoutName = module.config?.layout ?? "main"
+  const layoutName = (module.config as Module["config"])?.layout ?? "main"
   const layoutDir = path.resolve(`./src/layouts/${layoutName}`)
   const layoutPath = path.join(layoutDir, "layout.html")
+  const layoutMetadataPath = path.join(layoutDir, "metadata.ts")
 
   if (!fs.existsSync(layoutPath)) {
-    return errorPage(500, pageName, `Can't access layout: ${layoutPath}`)
+    return fail(`Can't access layout: ${messages.displayPath(layoutPath)}`)
   }
 
-  let layoutMetadata: { metadata?: Partial<Metadata> } | null
-  let syncScriptsHtml = ""
+  let layoutMetadata: { metadata?: unknown } | null
   try {
-    layoutMetadata = await importModule(path.join(layoutDir, "metadata.ts"), cacheBuster)
-
-    for (const dir of [layoutDir, pageDir]) {
-      const syncPath = path.join(dir, "sync.ts")
-      if (fs.existsSync(syncPath)) {
-        syncScriptsHtml += await compileSyncScript(syncPath)
-      }
-    }
+    layoutMetadata = await importModule(layoutMetadataPath, cacheBuster)
   } catch (err) {
-    return errorPage(500, pageName, `${err}`)
+    return fail(`Failed to load ${messages.displayPath(layoutMetadataPath)}: ${err}`)
+  }
+  if (layoutMetadata?.metadata != null && !isRecord(layoutMetadata.metadata)) {
+    return fail(
+      `metadata export is ${messages.describe(layoutMetadata.metadata)}, not an object: ${messages.displayPath(layoutMetadataPath)}`,
+    )
   }
 
-  const metadata: Metadata = {
-    ...siteMetadata.metadata,
-    ...layoutMetadata?.metadata,
-    ...module.metadata,
+  let syncScriptsHtml = ""
+  for (const dir of [layoutDir, pageDir]) {
+    const syncPath = path.join(dir, "sync.ts")
+    if (!fs.existsSync(syncPath)) continue
+    try {
+      syncScriptsHtml += await compileSyncScript(syncPath)
+    } catch (err) {
+      return fail(`Failed to compile ${messages.displayPath(syncPath)}: ${err}`)
+    }
+  }
+
+  const metadata: Record<string, unknown> = {}
+  const sources: Record<string, string> = {}
+  const levels = [
+    { metadata: siteMetadata.metadata, displayPath: messages.displayPath(siteMetadataPath) },
+    { metadata: layoutMetadata?.metadata, displayPath: messages.displayPath(layoutMetadataPath) },
+    { metadata: module.metadata, displayPath: messages.displayPath(modulePath) },
+  ]
+  for (const level of levels) {
+    if (!isRecord(level.metadata)) continue
+    for (const [key, value] of Object.entries(level.metadata)) {
+      metadata[key] = value
+      sources[key] = level.displayPath
+    }
+  }
+
+  const title = metadata.title
+  if (title !== undefined && typeof title !== "string" && typeof title !== "function") {
+    return fail(
+      `title is ${messages.describe(title)}, not a string or a function: ${sources.title}`,
+    )
+  }
+  for (const key of METADATA_KEYS) {
+    if (key === "title") continue
+    const value = metadata[key]
+    if (value && typeof value !== "string") {
+      return fail(`"${key}" is ${messages.describe(value)}, not a string: ${sources[key]}`)
+    }
+  }
+
+  let importMap: Record<string, string> | null
+  try {
+    importMap = await readImportMap("./src/import-map.json")
+  } catch (err) {
+    return fail((err as Error).message)
   }
 
   const layoutUrl = `${CONFIG.BASE_URL}layouts/${layoutName}`
@@ -151,13 +232,7 @@ export const assemblePage = async (pageName: string): Promise<{ status: number; 
 
   let scriptsHtml = ""
 
-  const importMapPath = `./src/import-map.json`
-  if (fs.existsSync(importMapPath)) {
-    const importMap = JSON.parse(await fs.promises.readFile(importMapPath, "utf-8")) as Record<
-      string,
-      string
-    >
-
+  if (importMap) {
     const renderImportmap =
       CONFIG.BASE_URL === "/"
         ? JSON.stringify(importMap)
@@ -192,12 +267,50 @@ export const assemblePage = async (pageName: string): Promise<{ status: number; 
 
   let assembledHtml = await fs.promises.readFile(layoutPath, "utf-8")
 
-  assembledHtml = assembledHtml.replace("{{title}}", metadata.title)
+  if (typeof title === "function") {
+    let titleError: string | undefined
+    assembledHtml = assembledHtml.replace("{{title}}", (...args: unknown[]) => {
+      let value: unknown
+      try {
+        value = (title as (...args: unknown[]) => unknown)(...args)
+      } catch (err) {
+        titleError = `Calling title() failed: ${sources.title}\n${messages.errorDetails(err)}`
+        return ""
+      }
+      if (typeof value !== "string") {
+        if (value instanceof Promise) value.catch(() => {})
+        titleError = `title() returned ${messages.describe(value)}, not a string: ${sources.title}`
+        return ""
+      }
+      return value
+    })
+    if (titleError) return fail(titleError)
+  } else {
+    assembledHtml = assembledHtml.replace("{{title}}", String(title))
+  }
   assembledHtml = assembledHtml.replace("<!-- {{sync-scripts}} -->", syncScriptsHtml)
   assembledHtml = assembledHtml.replace("<!-- {{styles}} -->", stylesHtml)
   assembledHtml = assembledHtml.replace("<!-- {{scripts}} -->", scriptsHtml)
-  assembledHtml = assembledHtml.replace("<!-- {{metadata}} -->", assembleMetadata(metadata))
-  assembledHtml = assembledHtml.replace("<!-- {{content}} -->", module.content())
+  assembledHtml = assembledHtml.replace(
+    "<!-- {{metadata}} -->",
+    assembleMetadata(metadata as Metadata),
+  )
+
+  let contentHtml: unknown
+  try {
+    contentHtml = content()
+  } catch (err) {
+    return fail(
+      `Calling content() failed: ${messages.displayPath(modulePath)}\n${messages.errorDetails(err)}`,
+    )
+  }
+  if (typeof contentHtml !== "string") {
+    if (contentHtml instanceof Promise) contentHtml.catch(() => {})
+    return fail(
+      `content() returned ${messages.describe(contentHtml)}, not a string: ${messages.displayPath(modulePath)}`,
+    )
+  }
+  assembledHtml = assembledHtml.replace("<!-- {{content}} -->", contentHtml)
 
   if (process.env.NODE_ENV !== "production") {
     assembledHtml = assembledHtml.replace(
@@ -211,8 +324,14 @@ export const assemblePage = async (pageName: string): Promise<{ status: number; 
     assembledHtml = assembledHtml.replace(HTML_COMMENT_REGEX, "")
   }
 
-  return {
-    status: 200,
-    html: await prettier.format(assembledHtml, { parser: "html" }),
+  let formattedHtml: string
+  try {
+    formattedHtml = await prettier.format(assembledHtml, { parser: "html" })
+  } catch (err) {
+    return fail(
+      `Formatting the HTML with Prettier failed: ${messages.displayPath(layoutPath)}\n${messages.errorDetails(err)}`,
+    )
   }
+
+  return { html: formattedHtml }
 }

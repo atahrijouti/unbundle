@@ -2,24 +2,14 @@
 
 The backlog, in the order to work through it. Each group above "To decide" is one change: write its proposal, then build it (see `CONTRIBUTING.md`). Items name the spec rule they change.
 
-## Build failures
+## No ternaries
 
-- **`build/html`** — Don't write pages that fail; skip them and report them (see the TODOs on `errors/page/error-page`).
-- **`errors/page/error-page`** — Only the dev server shows error pages. The build doesn't write pages that fail: it skips them, builds the rest, reports on the command line each failed page and why, then exits non-zero.
-- **`errors/page/unchecked`** — In the build, every error while producing a page is reported on the command line, and no HTML is written for that page.
-- **`errors/build/exit`** — Exit non-zero on any error.
-- **`errors/static`** — Don't fail when the static folder doesn't exist. A site with no static files, or one that keeps an empty `public/` out of git, should still build.
-
-## Sample site in CI
-
-- Run `pnpm sample:build` in the PR workflow, after `pnpm check`. Depends on "Build failures" above: until then a failing page is written as an error page or stops the build, and the build still exits 0, so the step would only catch errors while filling the staging folder or loading the config.
+- Ban the conditional operator (`a ? b : c`) in unbundle's code and the sample site, with ESLint's `no-ternary` rule, so `pnpm check` fails on one in CI. Rewrite the ones there today.
 
 ## Dev server errors
 
-- **`errors/dev-server/crash`** — Catch errors while answering a request and return a 500 page instead of stopping.
-- **`errors/page/unchecked`** — In the dev server, every error while producing a page becomes a 500 error page, and the dev server keeps running.
-- **`errors/page/checks`** — A missing `content` export is 500, like the other checks.
-- **`errors/page/error-page`** — Live reload only in development. Escape the message.
+- **`errors/dev-server/crash`** — Catch errors while answering a request that happen outside producing a page, and return a 500 page instead of stopping.
+- **`errors/page/error-page`** — Live reload only in development.
 - **`errors/staging/sync`** — Don't reload after a failed sync.
 - **`errors/staging/dev-server`** — Show errors from filling the staging folder in the browser too, on the page being viewed, not only in the log.
 
@@ -41,7 +31,6 @@ The backlog, in the order to work through it. Each group above "To decide" is on
 
 - **`metadata/tags/escaping`** — Escape every value properly, the title and the `<link>` hrefs included.
 - **`metadata/tags/keys`** — Render a tag only for entries whose value isn't `null` or `undefined`. Render any string as is, `""` included.
-- **`metadata/required`** — Every page must have a title; that's why site metadata is required. Check `title` (and `description`, also required by the type) at runtime, so a missing title is an error instead of the text `undefined`.
 - **`metadata/export`** — Warn when a layout's `metadata.ts` has no `metadata` export.
 
 ## Staging folder
@@ -88,6 +77,8 @@ The backlog, in the order to work through it. Each group above "To decide" is on
 
 ## To decide
 
+- **`metadata/required`** — Explore making `title` optional, with a missing title filling `{{title}}` with an empty string, and `description` optional the same way. Needs exploration first: a layout writes `<title>{{title}}</title>`, so an optional title can leave an empty `<title>` element, and that raises questions about behavior, about what the placeholder means, and about how authors will understand it.
+- **`page/module/content`** — Allow a page without `content`, or a `content()` that returns `null` or `undefined`, filling `<!-- {{content}} -->` with nothing.
 - **`layout/folder/files`** — Go through the names of the files unbundle reads from a layout's and a page's folder (`layout.html`, `metadata.ts`, `styles.css`, `sync.ts`, `global.ts`, `index.ts`) and pick the clearest name for each, for example `layout.css` rather than `styles.css` in a layout, or decide that the folder name already says enough.
 - **`layout/placeholders/form`** — Write `{{title}}` as a comment like the others.
 - **`layout/format`** — Format the HTML with the site's Prettier config when it has one, like transpiled files (see `staging/format`).

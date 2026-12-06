@@ -6,11 +6,11 @@ import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { WebSocketServer, type WebSocket } from "ws"
 
-import { assemblePage } from "./assemble-page"
+import { errorPageHtml, producePage } from "./assemble-page"
 import { copyNodeModulesDependencies, prepareDist, transpileTsFiles } from "./transpile"
-import { getPages, SERVED_MIME_TYPES } from "./utils/lib"
+import { cantListPagesMessage, getPages, pagesFolder, SERVED_MIME_TYPES } from "./utils/lib"
 import { debounce } from "./utils/functions"
-import { copyKeepingStructure, remakeDir } from "./utils/fs"
+import { copyKeepingStructure, folderExists, remakeDir } from "./utils/fs"
 import { CONFIG } from "./config"
 import { version } from "../../package.json"
 
@@ -47,19 +47,20 @@ const flushChanges = debounce(async () => {
   const files = [...pendingChanges]
   pendingChanges.clear()
 
-  try {
-    if (pendingNodeModulesCopy) {
-      pendingNodeModulesCopy = false
-      await copyNodeModulesDependencies()
-    }
+  const copyNodeModules = pendingNodeModulesCopy
+  pendingNodeModulesCopy = false
 
+  try {
     const tsFiles = files.filter((f) => path.extname(f) === ".ts")
     const otherFiles = files.filter((f) => path.extname(f) !== ".ts")
 
-    await Promise.all([
+    const results = await Promise.allSettled([
+      copyNodeModules ? copyNodeModulesDependencies() : Promise.resolve(),
       tsFiles.length > 0 ? transpileTsFiles(tsFiles) : Promise.resolve(),
       ...otherFiles.map((f) => copyKeepingStructure(f, CONFIG.SRC_FOLDER, CONFIG.DIST_FOLDER)),
     ])
+    const failure = results.find((result) => result.status === "rejected")
+    if (failure) throw failure.reason
   } catch (err) {
     console.error("Error during transpilation:", err)
   }
@@ -110,12 +111,27 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost")
   const pageName = url.pathname === "/" ? "home" : url.pathname.slice(1)
 
+  const noPagesFolder = !folderExists(pagesFolder())
+  if (noPagesFolder) {
+    const message = cantListPagesMessage()
+    console.error(message)
+    res.writeHead(500, { "Content-Type": "text/html" })
+    res.end(errorPageHtml(pageName, message))
+    return
+  }
+
   const pages = new Set(getPages())
 
   if (pages.has(pageName)) {
     console.log(`Route :\t ${pageName} - ${Date.now()}`)
-    const page = await assemblePage(pageName)
-    res.writeHead(page.status, { "Content-Type": "text/html" })
+    const page = await producePage(pageName)
+    if ("error" in page) {
+      console.error(page.error)
+      res.writeHead(500, { "Content-Type": "text/html" })
+      res.end(errorPageHtml(pageName, page.error))
+      return
+    }
+    res.writeHead(200, { "Content-Type": "text/html" })
     res.end(page.html)
     return
   }

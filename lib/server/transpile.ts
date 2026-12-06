@@ -5,17 +5,13 @@ import path from "node:path"
 import { copyKeepingStructure, listAllFiles } from "./utils/fs"
 import { CONFIG } from "./config"
 import { logTag } from "./utils/functions"
+import { readImportMap } from "./utils/import-map"
 
 export const copyNodeModulesDependencies = async () => {
   let nodeModulesPromises: Promise<void>[] = []
 
-  const importMapPath = `${CONFIG.SRC_FOLDER}/import-map.json`
-  if (fs.existsSync(importMapPath)) {
-    const importMap = JSON.parse(await fs.promises.readFile(importMapPath, "utf-8")) as Record<
-      string,
-      string
-    >
-
+  const importMap = await readImportMap(`${CONFIG.SRC_FOLDER}/import-map.json`)
+  if (importMap) {
     nodeModulesPromises = Object.values(importMap)
       .filter((target) => target.startsWith("./node_modules/"))
       .map((target) => {
@@ -31,7 +27,7 @@ export const copyNodeModulesDependencies = async () => {
 }
 
 export const prepareDist = async () => {
-  await copyNodeModulesDependencies()
+  const [nodeModulesCopy] = await Promise.allSettled([copyNodeModulesDependencies()])
 
   const allFiles = listAllFiles(CONFIG.SRC_FOLDER)
   const tsFiles = allFiles.filter((f) => path.extname(f) === ".ts")
@@ -41,6 +37,8 @@ export const prepareDist = async () => {
     otherFiles.map((f) => copyKeepingStructure(f, CONFIG.SRC_FOLDER, CONFIG.DIST_FOLDER)),
   )
   await transpileTsFiles(tsFiles)
+
+  if (nodeModulesCopy.status === "rejected") throw nodeModulesCopy.reason
 }
 
 export const transpileTsFiles = async (files: string[]) => {
