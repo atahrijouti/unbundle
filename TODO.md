@@ -2,10 +2,6 @@
 
 The backlog, in the order to work through it. Each group above "To decide" is one change: write its proposal, then build it (see `CONTRIBUTING.md`). Items name the spec rule they change.
 
-## No ternaries
-
-- Ban the conditional operator (`a ? b : c`) in unbundle's code and the sample site, with ESLint's `no-ternary` rule, so `pnpm check` fails on one in CI. Rewrite the ones there today.
-
 ## Dev server errors
 
 - **`errors/dev-server/crash`** — Catch errors while answering a request that happen outside producing a page, and return a 500 page instead of stopping.

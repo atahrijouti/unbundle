@@ -54,11 +54,18 @@ const flushChanges = debounce(async () => {
     const tsFiles = files.filter((f) => path.extname(f) === ".ts")
     const otherFiles = files.filter((f) => path.extname(f) !== ".ts")
 
-    const results = await Promise.allSettled([
-      copyNodeModules ? copyNodeModulesDependencies() : Promise.resolve(),
-      tsFiles.length > 0 ? transpileTsFiles(tsFiles) : Promise.resolve(),
+    const tasks: Promise<unknown>[] = []
+    if (copyNodeModules) {
+      tasks.push(copyNodeModulesDependencies())
+    }
+    if (tsFiles.length > 0) {
+      tasks.push(transpileTsFiles(tsFiles))
+    }
+    tasks.push(
       ...otherFiles.map((f) => copyKeepingStructure(f, CONFIG.SRC_FOLDER, CONFIG.DIST_FOLDER)),
-    ])
+    )
+
+    const results = await Promise.allSettled(tasks)
     const failure = results.find((result) => result.status === "rejected")
     if (failure) throw failure.reason
   } catch (err) {
@@ -109,7 +116,10 @@ const serveStaticFile = async (
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost")
-  const pageName = url.pathname === "/" ? "home" : url.pathname.slice(1)
+  let pageName = url.pathname.slice(1)
+  if (url.pathname === "/") {
+    pageName = "home"
+  }
 
   const noPagesFolder = !folderExists(pagesFolder())
   if (noPagesFolder) {
@@ -185,5 +195,8 @@ wss.on("connection", (ws) => {
   })
 })
 
-const host = CONFIG.HOST ?? "localhost"
-console.log(`Server running on http://${host.includes(":") ? `[${host}]` : host}:${port}`)
+let host = CONFIG.HOST ?? "localhost"
+if (host.includes(":")) {
+  host = `[${host}]`
+}
+console.log(`Server running on http://${host}:${port}`)

@@ -2,7 +2,7 @@ import fs from "node:fs"
 import { isRecord } from "./functions"
 import * as messages from "./messages"
 
-export const readImportMap = async (filePath: string): Promise<Record<string, string> | null> => {
+export const read = async (filePath: string): Promise<Record<string, string> | null> => {
   if (!fs.existsSync(filePath)) return null
 
   const displayPath = messages.displayPath(filePath)
@@ -37,3 +37,8 @@ export const readImportMap = async (filePath: string): Promise<Record<string, st
 
   return importMap as Record<string, string>
 }
+
+export const prefixRelativePaths = (importMap: Record<string, string>, baseUrl: string) =>
+  Object.fromEntries(
+    Object.entries(importMap).map(([name, target]) => [name, target.replace(/^\.\//, baseUrl)]),
+  )
