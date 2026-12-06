@@ -29,7 +29,7 @@ What happens when something fails, in the build and in the dev server.
 
 ## Listing pages
 
-- **`errors/listing`** — When `<source folder>/app/` is missing or isn't a folder, pages can't be listed (see `page/folder/listing`), and the message is `Can't list pages: <source folder>/app`, such as `Can't list pages: src/app`. The build logs it on stderr and exits 1 before doing anything else (see `errors/build/exit`). The dev server checks on every request: while the folder is missing, it logs the message and answers every request with the error page, named after the page the URL would name, with status 500 (see `errors/page/error-page`), and keeps running.
+- **`errors/listing`** — When `<source folder>/app/` is missing or isn't a folder, pages can't be listed (see `page/folder/listing`), and the message is `Can't list pages: <source folder>/app`, such as `Can't list pages: src/app`. The build logs it on stderr and exits 1 right after loading the config, before anything else (see `errors/build/exit`). The dev server checks on every request: while the folder is missing, it logs the message and answers every request with the error page, named after the page the URL would name, with status 500 (see `errors/page/error-page`), and keeps running.
 
 ## Unhandled errors
 

@@ -51,7 +51,7 @@ All the new checks go into `errors/page/checks`.
 - An error outside a page, while emptying the output folder, copying into it or writing a page's file, stops the build at once with exit code 1, like an error while filling the staging folder already does (`errors/build/exit`).
 - An error nothing handles, such as a Promise rejected that nothing waits on, still stops the build with Node's own message and exit code 1 (`errors/unhandled`).
 - A config that fails to load already exits 1; the spec says 1 instead of non-zero (`errors/build/exit`, `errors/config`).
-- A missing `app/` folder already exits 1. It now says so, with `Can't list pages: src/app` instead of Node's error, before doing anything else (`errors/listing`).
+- A missing `app/` folder already exits 1. It now says so, with `Can't list pages: src/app` instead of Node's error, right after loading the config (`errors/listing`).
 - A missing static folder isn't an error: nothing is copied from it, and the build carries on (`errors/static`).
 
 ### Dev server
