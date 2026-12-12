@@ -1,13 +1,26 @@
 # TODO
 
-The backlog, in the order to work through it. Each group above "To decide" is one change: write its proposal, then build it (see `CONTRIBUTING.md`). Items name the spec rule they change.
+The backlog, in the order to work through it. Each group between "To verify" and "To decide" is one change: write its proposal, then build it (see `CONTRIBUTING.md`). Items name the spec rule they change.
+
+## To verify
+
+Found by a review on Linux, not yet confirmed. Each one gets checked, then settled: a spec rule for what the code does, an item in a group below, or nothing.
+
+- **`import-map/node-modules/copy`** — An import map naming a folder and a file inside it, such as `"pkg/": "./node_modules/pkg/"` and `"pkg": "./node_modules/pkg/index.js"`, copies both at once: a build with no staging folder fails with `EEXIST`, and the dev server logs it at start and leaves the folder partly copied.
+- **`staging/ships-all`**, **`static/copy`** — A symlinked file in the source or static folder reaches the staging and output folders as a symlink to an absolute path in the author's folder. A symlinked folder arrives as real files.
+- **`page/folder/listing`** — A dangling symlink in `app/` fails listing: the build stops on an unhandled `ENOENT`, and the dev server answers every request with a 500 error page.
+- **`dev-server/watch`**, **`page/module/ready`** — For a page folder that's a symlink, edits inside it aren't synced or reloaded, and `ready` is never appended, since esbuild sees the real path.
+- **`dev-server/watch`** — Deleting the source folder while the dev server runs stops watching for good, with no message. Recreating it syncs nothing.
+- **`dev-server/port`** — A `PORT` given as a string tries the next port by joining strings: with `"47100"` taken, it tries `"471001"` and fails.
+- **`errors/page/checks`** — A `layout.html` that's a folder passes check 4, then fails as an unchecked error whose message quotes an absolute path.
+- **`errors/staging/build`**, **`errors/staging/sync`** — When one fill has both an invalid import map and a `.ts` syntax error, only the esbuild error is reported. In a sync, only the first failure is logged.
 
 ## Tests from the spec
 
 - Write tests from the spec. Explore how thoroughly first. Things known so far:
   - `PORT: 0` lets each test run its own dev server (`dev-server/port`).
   - The dev server logs nothing when a sync finishes or a reload is sent; syncs wait 50 ms and reloads 750 ms (`staging/dev-server`, `dev-server/reload/trigger`).
-  - Every rule was checked on Windows only. Symlinks and path separators may behave differently elsewhere.
+  - Every rule was checked on Windows, then on Linux. Linux turned up the symlink items under "To verify".
   - A few rules need a real browser or a second device (`dev-server/reload/reconnect`, `dev-server/reload/host`).
 
 ## Placeholder filling
@@ -19,7 +32,7 @@ The backlog, in the order to work through it. Each group above "To decide" is on
 ## Metadata output
 
 - **`metadata/tags/escaping`** — Escape every value properly, the title and the `<link>` hrefs included.
-- **`metadata/tags/keys`** — Render a tag only for entries whose value isn't `null` or `undefined`. Render any string as is, `""` included.
+- **`metadata/tags/keys`**, **`metadata/tags/types`**, **`metadata/merge`**, check 8 of **`errors/page/checks`** — Render a tag only for entries whose value isn't `null` or `undefined`. Render any string as is, `""` included.
 - **`metadata/export`** — Warn when a layout's `metadata.ts` has no `metadata` export.
 
 ## Staging folder
@@ -44,7 +57,7 @@ The backlog, in the order to work through it. Each group above "To decide" is on
 - **`dev-server/serve/order`** — Serve the `404` page with status 404 when one exists, instead of `404 :-/`. `/404` should also return 404, like GitHub Pages.
 - **`dev-server/serve/mime`** — Cover file types as exhaustively as practical, `.webmanifest` and `.map` included.
 - **`dev-server/serve/base-url`** — Serve the site under its base URL.
-- **`page/url/dev-server`** — Decode percent-encoded paths, and accept `/<name>/`.
+- **`page/url/dev-server`**, **`dev-server/serve/requests`** — Decode percent-encoded paths, and accept `/<name>/`.
 
 ## Dev server watching
 

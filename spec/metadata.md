@@ -30,7 +30,7 @@
 
 ## Title
 
-- **`metadata/title`** — The title fills the title placeholder (see `layout/placeholders/form`). Without a title, the page shows the text `undefined` there. A function title is called, and the string it returns becomes the title. Any other title that isn't a string, and a function title that throws or doesn't return a string, fails the page (see `errors/page/checks`).
+- **`metadata/title`** — The title fills the title placeholder (see `layout/placeholders/form`). Without a title, the page shows the text `undefined` there. A function title is called with three arguments: the text `{{title}}`, its position in the layout file, and the layout file's text. The string it returns becomes the title. Any other title that isn't a string, and a function title that throws or doesn't return a string, fails the page (see `errors/page/checks`).
 
 ## Tags
 

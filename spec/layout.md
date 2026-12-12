@@ -31,16 +31,16 @@
   | `<!-- {{metadata}} -->`     | The page's metadata tags (see `metadata/tags/keys`).                                                                                                                                                                  |
   | `<!-- {{content}} -->`      | What `content()` returns (see `page/module/content`).                                                                                                                                                                 |
 
-- **`layout/placeholders/form`** — `{{title}}` is written bare. Every other placeholder is an HTML comment written exactly `<!-- {{name}} -->`, with one space on each side; written any other way, it isn't filled.
+- **`layout/placeholders/form`** — `{{title}}` is written bare. Every other placeholder is an HTML comment written exactly `<!-- {{name}} -->`, with one space on each side; written any other way, it isn't filled. The title fills the first `{{title}}` in the layout file wherever it is, a comment included: with `<!-- {{title}} -->` before `<title>{{title}}</title>`, the comment gets the title and `<title>` keeps `{{title}}`.
 - **`layout/placeholders/missing`** — A placeholder the layout file leaves out is skipped, so what it would have brought doesn't reach the page: a layout file without `<!-- {{scripts}} -->` gets no import map, no scripts and no live reload. Every value except a function title (see `metadata/title`) is still produced, so its errors still happen: `content()` runs even without `<!-- {{content}} -->`.
 - **`layout/placeholders/first-only`** — Only the first occurrence of each placeholder is filled.
 - **`layout/placeholders/order`** — Because they're filled in order, a filled value that contains a later placeholder gets it filled, when it comes before the layout's own, which is then left unfilled. Placeholders in `content()`, filled last, are never filled.
-- **`layout/placeholders/dollar`** — `$$`, `$&`, `` $` `` and `$'` in a filled value are treated as replacement patterns, not text: `Price $$5` in `content()` comes out as `Price $5`. This applies to every placeholder.
+- **`layout/placeholders/dollar`** — `$$`, `$&`, `` $` `` and `$'` in a filled value are treated as replacement patterns, not text: `Price $$5` in `content()` comes out as `Price $5`. This applies to every placeholder except a function title, whose return value is inserted as it is (see `metadata/title`).
 - **`layout/placeholders/unfilled`** — Outside development, unfilled placeholders written as comments are removed. This matches any `<!-- {{…}} -->`, whatever its spacing, so a mistyped placeholder is never filled but still disappears. A bare `{{title}}` left unfilled, such as a second one or one in `content()`, stays. In development, every unfilled placeholder stays in the HTML.
 
 ## Production-only blocks
 
-- **`layout/production-only/markers`** — A production-only block runs from `<!-- {{production-only:start}} -->` to the next `<!-- {{production-only:end}} -->`, written exactly so. Blocks don't nest.
+- **`layout/production-only/markers`** — A production-only block runs from `<!-- {{production-only:start}} -->` to the next `<!-- {{production-only:end}} -->`, written exactly so. Blocks don't nest. Markers are looked for once every placeholder is filled, so markers in a filled value, such as `content()`, make a block too.
 - **`layout/production-only/production`** — In production, the markers are removed and the content stays.
 - **`layout/production-only/other-modes`** — In any other mode, development included, the whole block is removed, markers and content. Placeholders inside it are filled first, then removed with it.
 

@@ -3,7 +3,7 @@
 ## Command
 
 - **`dev-server/command`** — `unbundle-serve` reads the source folder, the static folder and the config, prints `unbundle v<version>`, and fills the staging folder (see `staging/dev-server`).
-- **`dev-server/port`** — It listens on the config's `PORT` and `HOST`: port 3000 on every network interface by default. `PORT: 0` lets the operating system pick a free port. When the port is taken, it tries the next one up, until one is free. It then prints the address it got, `Server running on http://<host>:<port>`, with `localhost` when `HOST` isn't set and an IPv6 host in brackets. A port outside 0 to 65535, a host it can't listen on, or every port up to 65535 being taken stops the dev server with exit code 1.
+- **`dev-server/port`** — It listens on the config's `PORT` and `HOST`: port 3000 on every network interface by default. `PORT: 0` lets the operating system pick a free port. When the port is taken, it tries the next one up, until one is free. It then prints `Server running on http://<host>:<port>`, with the port it got and `HOST` as written: `localhost` when `HOST` isn't set, and an IPv6 host in brackets. A port outside 0 to 65535, a port it isn't allowed to use (on Linux, below 1024 without privileges), a host it can't listen on, or every port up to 65535 being taken stops the dev server with exit code 1.
 
 ## Serving
 

@@ -3,7 +3,7 @@
 ## Text
 
 - **`encoding/text/utf-8`** — unbundle reads and writes every text file as UTF-8: the layout file, the import map, `.ts` files, the files transpiled from them, and pages. Every other file, from `src/` or the static folder, is copied byte for byte.
-- **`encoding/text/as-written`** — Text outside ASCII, such as `·` or `é` in a string, reaches transpiled files and inlined sync scripts as it is, not as an escape like `\xB7`.
+- **`encoding/text/as-written`** — Text outside ASCII, such as `·` or `é` in a string, reaches transpiled files and inlined sync scripts as it is, not as an escape like `\xB7`. An escape the author wrote for such text is written as the text itself: `"\xe9"` becomes `"é"`.
 
 ## Charset
 

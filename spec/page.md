@@ -3,7 +3,7 @@
 ## Folder
 
 - **`page/folder/location`** — A page is a folder directly inside `<source folder>/app/`, named after its folder. Folders inside a page's folder belong to the page; they aren't pages.
-- **`page/folder/listing`** — Pages are found by listing `<source folder>/app/`: every folder there is a page, hidden and symlinked ones included, and files directly in `app/` are ignored. The build lists them once, when it starts. The dev server lists them again on every request, so a new page shows up without a restart.
+- **`page/folder/listing`** — Pages are found by listing `<source folder>/app/`: every folder there is a page, hidden and symlinked ones included, and files directly in `app/` are ignored. They're listed in the order Node gives: on Linux, byte order, so `Z` comes before `a`. The build lists them once, when it starts. The dev server lists them again on every request, so a new page shows up without a restart.
 - **`page/folder/files`** — What unbundle does with the files in a page's folder:
 
   | File          |          | What happens to it                                                                                  |
@@ -34,9 +34,9 @@
 
 - **`page/url/home`** — `home` becomes `index.html`; its page URL is `/`.
 - **`page/url/name`** — Any other page becomes `<name>.html`; its page URL is `/<name>`, which only works without `.html` if the host resolves it. GitHub Pages does.
-- **`page/url/index-clash`** — A page named `index` also becomes `index.html`. With both `home` and `index`, the last one written wins, in the order the folders are listed.
+- **`page/url/index-clash`** — A page named `index` also becomes `index.html`. With both `home` and `index`, the last one written wins, in the order the folders are listed. The dev server serves an `index` page at `/index` only: `/` is `home`'s, and 404 without one (see `page/url/dev-server`).
 - **`page/url/404`** — A page named `404` becomes `404.html`, which GitHub Pages serves for unknown URLs. Nothing else is special about it.
-- **`page/url/dev-server`** — The dev server serves each page at its page URL, `/` or `/<name>`. `/home` serves the home page too. `/<name>.html`, `/<name>/` and names that need percent-encoding don't.
+- **`page/url/dev-server`** — The dev server serves each page at its page URL, `/` or `/<name>`. `/home` serves the home page too. `/<name>.html` and `/<name>/` don't; for names that need percent-encoding, see `dev-server/serve/requests`.
 
 ## HTML
 
