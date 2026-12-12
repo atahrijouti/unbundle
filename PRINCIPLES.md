@@ -1,6 +1,6 @@
 # Principles
 
-What unbundle is for, and how to decide on a change. Every proposal is checked against these. When they conflict, readable output wins.
+What unbundle is for, and how to decide on a change. When they conflict, readable output wins.
 
 ## Readable output
 
@@ -8,6 +8,7 @@ What the author writes reaches the site as written. Names, words and code stay a
 
 - Stripping types, so `.ts` becomes `.js`, is fine.
 - Small, visible additions that help the page work are fine, such as the `ready` listener appended to a page's module. It marks where the page's dynamic part starts, and it stays visible in the module rather than in an inline script in the HTML.
+- Text is read and written as UTF-8; text outside ASCII stays as written, never turned into escapes.
 
 ## Not a concern
 

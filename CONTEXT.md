@@ -1,6 +1,6 @@
 # unbundle
 
-A tool for building static websites from TypeScript, HTML and CSS without bundling: a dev server to work on the site, and a build that writes the finished site. What the author writes in the source folder reaches the site as written, transpiled where needed but never bundled, so it stays readable in View Source.
+The terms used across unbundle. What unbundle is: see `README.md`.
 
 ## Language
 
