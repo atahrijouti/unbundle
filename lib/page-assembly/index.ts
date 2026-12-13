@@ -91,10 +91,7 @@ export const producePage = async (
 
 const assemblePage = async (pageName: string, options: PageOptions): Promise<PageResult> => {
   const fail = (error: string) => ({ error })
-  let cacheBuster = ""
-  if (process.env.NODE_ENV === "development") {
-    cacheBuster = `?t=${Date.now()}`
-  }
+  const cacheBuster = `?t=${Date.now()}`
 
   const pageDir = path.resolve(`./src/app/${pageName}`)
   const modulePath = path.join(pageDir, "index.ts")
