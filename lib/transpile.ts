@@ -6,6 +6,7 @@ import { copyKeepingStructure, listAllFiles } from "./utils/fs"
 import { CONFIG } from "./config"
 import { logTag } from "./utils/functions"
 import * as importMapUtils from "./utils/import-map"
+import { pagesFolder } from "./utils/lib"
 
 export const copyNodeModulesDependencies = async () => {
   let nodeModulesPromises: Promise<void>[] = []
@@ -68,8 +69,10 @@ export const transpileTsFiles = async (files: string[]) => {
       {
         name: "append-ready",
         setup(build) {
-          build.onLoad({ filter: /src[/\\]app[/\\][^/\\]+[/\\]index\.ts$/ }, async ({ path }) => {
-            const source = await fs.promises.readFile(path, "utf-8")
+          const pagesDir = path.resolve(pagesFolder()).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+          const pageEntry = new RegExp(String.raw`^${pagesDir}[/\\][^/\\]+[/\\]index\.ts$`)
+          build.onLoad({ filter: pageEntry }, async (args) => {
+            const source = await fs.promises.readFile(args.path, "utf-8")
             if (source.includes("export const ready")) {
               const modifiedSource = `${source}
 

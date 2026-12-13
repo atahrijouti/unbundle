@@ -8,6 +8,7 @@ import { html } from "../client/tags"
 import { CONFIG } from "../config"
 import * as importMapUtils from "../utils/import-map"
 import { isRecord } from "../utils/functions"
+import { layoutsFolder, pagesFolder } from "../utils/lib"
 import * as messages from "../utils/messages"
 
 const HMR_STRING = `<script>
@@ -111,9 +112,9 @@ const assemblePage = async (pageName: string): Promise<PageResult> => {
     cacheBuster = `?t=${Date.now()}`
   }
 
-  const pageDir = path.resolve(`./src/app/${pageName}`)
+  const pageDir = path.resolve(pagesFolder(), pageName)
   const modulePath = path.join(pageDir, "index.ts")
-  const siteMetadataPath = path.resolve("./src/metadata.ts")
+  const siteMetadataPath = path.resolve(CONFIG.SRC_FOLDER, "metadata.ts")
 
   let siteMetadata: { metadata?: unknown } | null
   try {
@@ -155,7 +156,7 @@ const assemblePage = async (pageName: string): Promise<PageResult> => {
   }
 
   const layoutName = (module.config as Module["config"])?.layout ?? "main"
-  const layoutDir = path.resolve(`./src/layouts/${layoutName}`)
+  const layoutDir = path.resolve(layoutsFolder(), layoutName)
   const layoutPath = path.join(layoutDir, "layout.html")
   const layoutMetadataPath = path.join(layoutDir, "metadata.ts")
 
@@ -217,7 +218,7 @@ const assemblePage = async (pageName: string): Promise<PageResult> => {
 
   let importMap: Record<string, string> | null
   try {
-    importMap = await importMapUtils.read("./src/import-map.json")
+    importMap = await importMapUtils.read(path.join(CONFIG.SRC_FOLDER, "import-map.json"))
   } catch (err) {
     return fail((err as Error).message)
   }

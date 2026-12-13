@@ -21,6 +21,8 @@ export const SERVED_MIME_TYPES: Record<string, string> = {
 
 export const pagesFolder = () => path.join(CONFIG.SRC_FOLDER, "app")
 
+export const layoutsFolder = () => path.join(CONFIG.SRC_FOLDER, "layouts")
+
 export const cantListPagesMessage = () => `Can't list pages: ${displayPath(pagesFolder())}`
 
 export const getPages = () => {

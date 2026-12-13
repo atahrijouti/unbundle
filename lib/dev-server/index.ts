@@ -147,14 +147,14 @@ const answerRequest = async (req: IncomingMessage, res: ServerResponse) => {
     return
   }
 
-  const distFile = await serveStaticFile(`./dist${url.pathname}`)
+  const distFile = await serveStaticFile(`${CONFIG.DIST_FOLDER}${url.pathname}`)
   if (distFile) {
     res.writeHead(200, { "Content-Type": distFile.contentType })
     res.end(distFile.body)
     return
   }
 
-  const publicFile = await serveStaticFile(`./public${url.pathname}`)
+  const publicFile = await serveStaticFile(`${CONFIG.PUBLIC_FOLDER}${url.pathname}`)
   if (publicFile) {
     res.writeHead(200, { "Content-Type": publicFile.contentType })
     res.end(publicFile.body)
