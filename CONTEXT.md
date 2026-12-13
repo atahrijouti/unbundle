@@ -15,7 +15,7 @@ Where the author puts files that go to the site unchanged, such as images, fonts
 _Avoid_: assets folder
 
 **Staging folder**:
-Where unbundle writes the transpiled and copied source while it works. The author never edits it, but must keep it out of git, TypeScript and other tools. `dist/` today.
+Where unbundle writes the transpiled and copied source while it works. The author never edits it, but must keep it out of git, TypeScript and other tools. `dist/` by default.
 _Avoid_: dist, build folder
 
 **Output folder**:
