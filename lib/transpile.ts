@@ -16,11 +16,7 @@ export const copyNodeModulesDependencies = async () => {
     nodeModulesPromises = Object.values(importMap)
       .filter((target) => target.startsWith("./node_modules/"))
       .map((target) => {
-        return copyKeepingStructure(
-          target,
-          CONFIG.NODE_MODULES_FOLDER,
-          `${CONFIG.DIST_FOLDER}/node_modules`,
-        )
+        return copyKeepingStructure(target, "node_modules", `${CONFIG.DIST_FOLDER}/node_modules`)
       })
   }
 

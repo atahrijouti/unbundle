@@ -54,8 +54,11 @@ const assembleMetadata = (metadata: Metadata) => {
 
 export type PageResult = { html: string } | { error: string }
 
+type Mode = "development" | "production"
+const MODES: ReadonlySet<Mode> = new Set(["development", "production"])
+
 export type PageOptions = {
-  mode: "development" | "production"
+  mode: Mode
   append?: { scripts?: string }
   keepPlaceholders?: boolean
 }
@@ -99,6 +102,11 @@ const compileSyncScript = async (filePath: string) => {
 }
 
 export const producePage = async (pageName: string, options: PageOptions): Promise<PageResult> => {
+  if (!MODES.has(options.mode)) {
+    let shownMode = messages.describe(options.mode)
+    if (typeof options.mode === "string") shownMode = `"${options.mode}"`
+    return { error: `mode is ${shownMode}, not one of: ${[...MODES].join(", ")}` }
+  }
   try {
     return await assemblePage(pageName, withDefaults(options))
   } catch (err) {
