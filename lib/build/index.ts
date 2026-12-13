@@ -38,7 +38,7 @@ const build = async () => {
 
   const failed: string[] = []
   for (const pageName of pages) {
-    const page = await producePage(pageName)
+    const page = await producePage(pageName, { mode: "production" })
     if ("error" in page) {
       console.error(`Failed: ${pageName}: ${page.error}`)
       failed.push(pageName)

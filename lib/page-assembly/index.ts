@@ -54,6 +54,7 @@ const assembleMetadata = (metadata: Metadata) => {
 export type PageResult = { html: string } | { error: string }
 
 export type PageOptions = {
+  mode: "development" | "production"
   append?: { scripts?: string }
 }
 
@@ -78,10 +79,7 @@ const compileSyncScript = async (filePath: string) => {
   return `<script>(() => {\n${result.outputFiles[0]?.text ?? ""}\n})()</script>`
 }
 
-export const producePage = async (
-  pageName: string,
-  options: PageOptions = {},
-): Promise<PageResult> => {
+export const producePage = async (pageName: string, options: PageOptions): Promise<PageResult> => {
   try {
     return await assemblePage(pageName, options)
   } catch (err) {
@@ -285,14 +283,14 @@ const assemblePage = async (pageName: string, options: PageOptions): Promise<Pag
   }
   assembledHtml = assembledHtml.replace("<!-- {{content}} -->", contentHtml)
 
-  if (process.env.NODE_ENV !== "production") {
+  if (options.mode !== "production") {
     assembledHtml = assembledHtml.replace(
       /<!-- {{production-only:start}} -->[\s\S]*?<!-- {{production-only:end}} -->/g,
       "",
     )
   }
 
-  if (process.env.NODE_ENV !== "development") {
+  if (options.mode !== "development") {
     const HTML_COMMENT_REGEX = /<!--\s*{{[^}]+}}\s*-->/g
     assembledHtml = assembledHtml.replace(HTML_COMMENT_REGEX, "")
   }
