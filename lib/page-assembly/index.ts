@@ -103,9 +103,9 @@ const compileSyncScript = async (filePath: string) => {
 
 export const producePage = async (pageName: string, options: PageOptions): Promise<PageResult> => {
   if (!MODES.has(options.mode)) {
-    return {
-      error: `mode is ${messages.describe(options.mode)}, not one of: ${[...MODES].join(", ")}`,
-    }
+    let shownMode = messages.describe(options.mode)
+    if (typeof options.mode === "string") shownMode = `"${options.mode}"`
+    return { error: `mode is ${shownMode}, not one of: ${[...MODES].join(", ")}` }
   }
   try {
     return await assemblePage(pageName, withDefaults(options))
