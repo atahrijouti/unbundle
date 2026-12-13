@@ -4,7 +4,7 @@ import fs from "node:fs"
 import { producePage } from "../page-assembly"
 import { prepareDist } from "../transpile"
 import { cantListPagesMessage, getPages, pagesFolder } from "../utils/lib"
-import { folderExists } from "../utils/fs"
+import { folderExists, remakeDir } from "../utils/fs"
 import { CONFIG } from "../config"
 
 process.env.NODE_ENV ??= "production"
@@ -22,6 +22,7 @@ const build = async () => {
 
   await fs.promises.rm(CONFIG.OUT_DIR, { recursive: true, force: true })
   await fs.promises.mkdir(CONFIG.OUT_DIR, { recursive: true })
+  await remakeDir(CONFIG.DIST_FOLDER)
 
   try {
     await prepareDist()
