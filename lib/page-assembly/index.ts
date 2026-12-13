@@ -5,10 +5,10 @@ import esbuild from "esbuild"
 import prettier from "prettier"
 import type { Metadata, Module } from "../types"
 import { html } from "../client/tags"
-import { CONFIG } from "./config"
-import * as importMapUtils from "./utils/import-map"
-import { isRecord } from "./utils/functions"
-import * as messages from "./utils/messages"
+import { CONFIG } from "../config"
+import * as importMapUtils from "../utils/import-map"
+import { isRecord } from "../utils/functions"
+import * as messages from "../utils/messages"
 
 const HMR_STRING = `<script>
   {

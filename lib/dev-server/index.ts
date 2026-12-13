@@ -6,13 +6,13 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net"
 import { WebSocketServer, type WebSocket } from "ws"
 
-import { errorPageHtml, producePage } from "./assemble-page"
-import { copyNodeModulesDependencies, prepareDist, transpileTsFiles } from "./transpile"
-import { cantListPagesMessage, getPages, pagesFolder, SERVED_MIME_TYPES } from "./utils/lib"
-import { debounce } from "./utils/functions"
-import { copyKeepingStructure, folderExists, remakeDir } from "./utils/fs"
-import * as messages from "./utils/messages"
-import { CONFIG } from "./config"
+import { errorPageHtml, producePage } from "../page-assembly"
+import { copyNodeModulesDependencies, prepareDist, transpileTsFiles } from "../transpile"
+import { cantListPagesMessage, getPages, pagesFolder, SERVED_MIME_TYPES } from "../utils/lib"
+import { debounce } from "../utils/functions"
+import { copyKeepingStructure, folderExists, remakeDir } from "../utils/fs"
+import * as messages from "../utils/messages"
+import { CONFIG } from "../config"
 import { version } from "../../package.json"
 
 console.log(`unbundle v${version}`)

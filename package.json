@@ -14,8 +14,8 @@
     "sample:build": "pnpm build && pnpm --filter sample-site build"
   },
   "bin": {
-    "unbundle-serve": "./dist/server/index.js",
-    "unbundle-build": "./dist/server/build.js"
+    "unbundle-serve": "./dist/dev-server/index.js",
+    "unbundle-build": "./dist/build/index.js"
   },
   "exports": {
     ".": {
