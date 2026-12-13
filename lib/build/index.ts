@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 
 import fs from "node:fs"
-import { producePage } from "./assemble-page"
-import { prepareDist } from "./transpile"
-import { cantListPagesMessage, getPages, pagesFolder } from "./utils/lib"
-import { folderExists } from "./utils/fs"
-import { CONFIG } from "./config"
+import { producePage } from "../page-assembly"
+import { prepareDist } from "../transpile"
+import { cantListPagesMessage, getPages, pagesFolder } from "../utils/lib"
+import { folderExists } from "../utils/fs"
+import { CONFIG } from "../config"
 
 process.env.NODE_ENV ??= "production"
 

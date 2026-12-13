@@ -8,8 +8,9 @@ await esbuild.build({
 })
 
 await esbuild.build({
-  entryPoints: ["lib/server/index.ts", "lib/server/build.ts"],
-  outdir: "dist/server",
+  entryPoints: ["lib/dev-server/index.ts", "lib/build/index.ts"],
+  outdir: "dist",
+  outbase: "lib",
   bundle: true,
   format: "esm",
   platform: "node",
