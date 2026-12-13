@@ -6,7 +6,6 @@ const SRC_FOLDER = "src"
 const OUT_DIR = "out"
 const DIST_FOLDER = "dist"
 const PUBLIC_FOLDER = "public"
-const NODE_MODULES_FOLDER = "node_modules"
 
 export let CONFIG = {
   BASE_URL: "/",
@@ -14,7 +13,6 @@ export let CONFIG = {
   OUT_DIR,
   DIST_FOLDER,
   PUBLIC_FOLDER,
-  NODE_MODULES_FOLDER,
   PORT: 3000,
   HOST: undefined as string | undefined,
 }
