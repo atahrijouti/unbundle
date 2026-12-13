@@ -18,7 +18,7 @@
 ## Changing unbundle
 
 - **Proposals.** A change not built yet can be written down in `proposals/<name>.md`, from an idea to come back to up to a proposal ready to build. It can wait on `main` until there's time to build it. One that's abandoned is deleted.
-- **Records.** Each change has a record, `changes/<NNNN>-<name>.md` with the next number: why, what changes, and any breaking changes. A proposal, once built, moves there and becomes its record. Every record is in effect, except what a later record replaces; that record says so at its top.
+- **Records.** Each change to what unbundle is meant to do, or to how it's worked on, has a record, `changes/<NNNN>-<name>.md` with the next number: why, what changes, and any breaking changes. A proposal, once built, moves there and becomes its record. Every record is in effect, except what a later record replaces; that record says so at its top.
 - **Pull requests.** A change's PR holds its record, its tests and its code. It updates the sample site when the change adds or changes something a site can use, and removes the items it settles from `TODO.md`.
 - **Tests** are the spec: each sits next to the code it covers, and its name says what that code does.
 - Changes are weighed against `PRINCIPLES.md`, and use the terms in `CONTEXT.md`.
