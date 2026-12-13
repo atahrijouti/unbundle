@@ -6,7 +6,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net"
 import { WebSocketServer, type WebSocket } from "ws"
 
-import { errorPageHtml, producePage } from "../page-assembly"
+import { producePage } from "../page-assembly"
 import { copyNodeModulesDependencies, prepareDist, transpileTsFiles } from "../transpile"
 import { cantListPagesMessage, getPages, pagesFolder, SERVED_MIME_TYPES } from "../utils/lib"
 import { debounce } from "../utils/functions"
@@ -20,6 +20,28 @@ console.log(`unbundle v${version}`)
 process.env.NODE_ENV ??= "development"
 
 const IGNORED_EXTENSIONS = new Set([".bck"])
+
+const LIVE_RELOAD_SCRIPT = `<script>
+  {
+    const ws = new WebSocket(location.origin.replace(/^http/, "ws"));
+    ws.onmessage = function (event) {
+        if (event.data === "reload") {
+            console.log("File change detected, reloading page...");
+            window.location.reload();
+        }
+    };
+    ws.onerror = function (error) {
+        console.error("WebSocket error:", error);
+    };
+    ws.onclose = function () {
+        console.log("WebSocket connection closed");
+        setTimeout(()=>{ window.location.reload(); }, 1000)
+    };
+  }
+  </script>`
+
+const errorPageHtml = (pageName: string, message: string) =>
+  `<title>${messages.escapeHtml(pageName)} - 500</title><pre>${messages.escapeHtml(message)}</pre>${LIVE_RELOAD_SCRIPT}`
 
 const sockets = new Set<WebSocket>()
 
@@ -135,7 +157,11 @@ const answerRequest = async (req: IncomingMessage, res: ServerResponse) => {
 
   if (pages.has(pageName)) {
     console.log(`Route :\t ${pageName} - ${Date.now()}`)
-    const page = await producePage(pageName)
+    const page = await producePage(pageName, {
+      mode: "development",
+      append: { scripts: LIVE_RELOAD_SCRIPT },
+      keepPlaceholders: true,
+    })
     if ("error" in page) {
       console.error(page.error)
       res.writeHead(500, { "Content-Type": "text/html" })

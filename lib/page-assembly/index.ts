@@ -11,25 +11,6 @@ import { isRecord } from "../utils/functions"
 import { layoutsFolder, pagesFolder } from "../utils/lib"
 import * as messages from "../utils/messages"
 
-const HMR_STRING = `<script>
-  {
-    const ws = new WebSocket(location.origin.replace(/^http/, "ws"));
-    ws.onmessage = function (event) {
-        if (event.data === "reload") {
-            console.log("File change detected, reloading page...");
-            window.location.reload();
-        }
-    };
-    ws.onerror = function (error) {
-        console.error("WebSocket error:", error);
-    };
-    ws.onclose = function () {
-        console.log("WebSocket connection closed");
-        setTimeout(()=>{ window.location.reload(); }, 1000)
-    };
-  }
-  </script>`
-
 const METADATA_KEYS = [
   "title",
   "description",
@@ -73,8 +54,28 @@ const assembleMetadata = (metadata: Metadata) => {
 
 export type PageResult = { html: string } | { error: string }
 
-export const errorPageHtml = (pageName: string, message: string) =>
-  `<title>${messages.escapeHtml(pageName)} - 500</title><pre>${messages.escapeHtml(message)}</pre>${HMR_STRING}`
+export type PageOptions = {
+  mode: "development" | "production"
+  append?: { scripts?: string }
+  keepPlaceholders?: boolean
+}
+
+type ResolvedPageOptions = {
+  mode: PageOptions["mode"]
+  append: { scripts: string }
+  keepPlaceholders: boolean
+}
+
+const PAGE_OPTION_DEFAULTS = {
+  append: { scripts: "" },
+  keepPlaceholders: false,
+}
+
+const withDefaults = (options: PageOptions): ResolvedPageOptions => ({
+  mode: options.mode,
+  append: { scripts: options.append?.scripts ?? PAGE_OPTION_DEFAULTS.append.scripts },
+  keepPlaceholders: options.keepPlaceholders ?? PAGE_OPTION_DEFAULTS.keepPlaceholders,
+})
 
 const importModule = async <T>(filePath: string, cacheBuster: string): Promise<T | null> => {
   if (!fs.existsSync(filePath)) return null
@@ -97,20 +98,20 @@ const compileSyncScript = async (filePath: string) => {
   return `<script>(() => {\n${result.outputFiles[0]?.text ?? ""}\n})()</script>`
 }
 
-export const producePage = async (pageName: string): Promise<PageResult> => {
+export const producePage = async (pageName: string, options: PageOptions): Promise<PageResult> => {
   try {
-    return await assemblePage(pageName)
+    return await assemblePage(pageName, withDefaults(options))
   } catch (err) {
     return { error: `Unexpected error while producing the page: ${messages.errorDetails(err)}` }
   }
 }
 
-const assemblePage = async (pageName: string): Promise<PageResult> => {
+const assemblePage = async (
+  pageName: string,
+  options: ResolvedPageOptions,
+): Promise<PageResult> => {
   const fail = (error: string) => ({ error })
-  let cacheBuster = ""
-  if (process.env.NODE_ENV === "development") {
-    cacheBuster = `?t=${Date.now()}`
-  }
+  const cacheBuster = `?t=${Date.now()}`
 
   const pageDir = path.resolve(pagesFolder(), pageName)
   const modulePath = path.join(pageDir, "index.ts")
@@ -255,9 +256,7 @@ const assemblePage = async (pageName: string): Promise<PageResult> => {
 
   scriptsHtml += html`<script type="module" src="${pageUrl}/index.js"></script>`
 
-  if (process.env.NODE_ENV === "development") {
-    scriptsHtml += HMR_STRING
-  }
+  scriptsHtml += options.append.scripts
 
   let assembledHtml = await fs.promises.readFile(layoutPath, "utf-8")
 
@@ -306,14 +305,14 @@ const assemblePage = async (pageName: string): Promise<PageResult> => {
   }
   assembledHtml = assembledHtml.replace("<!-- {{content}} -->", contentHtml)
 
-  if (process.env.NODE_ENV !== "production") {
+  if (options.mode !== "production") {
     assembledHtml = assembledHtml.replace(
       /<!-- {{production-only:start}} -->[\s\S]*?<!-- {{production-only:end}} -->/g,
       "",
     )
   }
 
-  if (process.env.NODE_ENV !== "development") {
+  if (options.keepPlaceholders === false) {
     const HTML_COMMENT_REGEX = /<!--\s*{{[^}]+}}\s*-->/g
     assembledHtml = assembledHtml.replace(HTML_COMMENT_REGEX, "")
   }
