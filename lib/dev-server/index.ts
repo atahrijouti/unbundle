@@ -160,6 +160,7 @@ const answerRequest = async (req: IncomingMessage, res: ServerResponse) => {
     const page = await producePage(pageName, {
       mode: "development",
       append: { scripts: LIVE_RELOAD_SCRIPT },
+      keepPlaceholders: true,
     })
     if ("error" in page) {
       console.error(page.error)

@@ -56,7 +56,25 @@ export type PageResult = { html: string } | { error: string }
 export type PageOptions = {
   mode: "development" | "production"
   append?: { scripts?: string }
+  keepPlaceholders?: boolean
 }
+
+type ResolvedPageOptions = {
+  mode: PageOptions["mode"]
+  append: { scripts: string }
+  keepPlaceholders: boolean
+}
+
+const PAGE_OPTION_DEFAULTS = {
+  append: { scripts: "" },
+  keepPlaceholders: false,
+}
+
+const withDefaults = (options: PageOptions): ResolvedPageOptions => ({
+  mode: options.mode,
+  append: { scripts: options.append?.scripts ?? PAGE_OPTION_DEFAULTS.append.scripts },
+  keepPlaceholders: options.keepPlaceholders ?? PAGE_OPTION_DEFAULTS.keepPlaceholders,
+})
 
 const importModule = async <T>(filePath: string, cacheBuster: string): Promise<T | null> => {
   if (!fs.existsSync(filePath)) return null
@@ -81,13 +99,16 @@ const compileSyncScript = async (filePath: string) => {
 
 export const producePage = async (pageName: string, options: PageOptions): Promise<PageResult> => {
   try {
-    return await assemblePage(pageName, options)
+    return await assemblePage(pageName, withDefaults(options))
   } catch (err) {
     return { error: `Unexpected error while producing the page: ${messages.errorDetails(err)}` }
   }
 }
 
-const assemblePage = async (pageName: string, options: PageOptions): Promise<PageResult> => {
+const assemblePage = async (
+  pageName: string,
+  options: ResolvedPageOptions,
+): Promise<PageResult> => {
   const fail = (error: string) => ({ error })
   const cacheBuster = `?t=${Date.now()}`
 
@@ -234,7 +255,7 @@ const assemblePage = async (pageName: string, options: PageOptions): Promise<Pag
 
   scriptsHtml += html`<script type="module" src="${pageUrl}/index.js"></script>`
 
-  scriptsHtml += options.append?.scripts ?? ""
+  scriptsHtml += options.append.scripts
 
   let assembledHtml = await fs.promises.readFile(layoutPath, "utf-8")
 
@@ -290,7 +311,7 @@ const assemblePage = async (pageName: string, options: PageOptions): Promise<Pag
     )
   }
 
-  if (options.mode !== "development") {
+  if (options.keepPlaceholders === false) {
     const HTML_COMMENT_REGEX = /<!--\s*{{[^}]+}}\s*-->/g
     assembledHtml = assembledHtml.replace(HTML_COMMENT_REGEX, "")
   }
