@@ -1,6 +1,8 @@
 import { css, html } from "unbundle"
 import type { Config, Metadata } from "unbundle"
 
+declare const process: { env: { NODE_ENV?: string } }
+
 export const config: Config = {
   layout: "plain",
 }
@@ -24,5 +26,6 @@ export const content = () => html`
   </style>
   <h1>About</h1>
   <p>This page uses the plain layout: no navigation, no theme, no sync script.</p>
+  <p>It was produced in ${process.env.NODE_ENV}.</p>
   <a href="/">Back home</a>
 `

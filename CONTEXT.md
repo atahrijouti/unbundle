@@ -83,7 +83,7 @@ When code runs in Node to produce a page: once per page during the build, and on
 _Avoid_: render time, compile time, server side
 
 **Development** / **Production**:
-The two modes a site is produced in. The dev server produces development, which adds live reload; the build produces production.
+The two modes a site is produced in. The dev server produces development, which adds live reload; the build produces production. At build time, `process.env.NODE_ENV` is the mode, unless it's already set.
 _Avoid_: dev mode, prod, environment
 
 **Live reload**:
