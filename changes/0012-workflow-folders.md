@@ -6,14 +6,10 @@
 
 ## Shape
 
-- `lib/server/` is split by workflow, each folder with its main file as `index.ts`:
+- `lib/server/` is split by workflow:
   - `lib/page-assembly/` turns a page into its HTML. The build and the dev server both use it.
   - `lib/build/` is the `unbundle-build` command.
   - `lib/dev-server/` is the `unbundle-serve` command.
 - What the workflows share, `config.ts`, `transpile.ts` and `utils/`, moves up to `lib/` as it is. Each moves on when tests show where it belongs.
 - The client helpers in `lib/client/` and the ESLint plugin in `eslint/` stay where they are.
 - The bins keep their names. They now point to `dist/dev-server/index.js` and `dist/build/index.js`.
-
-## Breaking changes
-
-A site that uses a local checkout, `"unbundle": "link:../unbundle"`, needs `pnpm install` again so its bins point to the new paths. A site that installs from a tag gets them on install.
