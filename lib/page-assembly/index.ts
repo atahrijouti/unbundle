@@ -10,25 +10,6 @@ import * as importMapUtils from "../utils/import-map"
 import { isRecord } from "../utils/functions"
 import * as messages from "../utils/messages"
 
-const HMR_STRING = `<script>
-  {
-    const ws = new WebSocket(location.origin.replace(/^http/, "ws"));
-    ws.onmessage = function (event) {
-        if (event.data === "reload") {
-            console.log("File change detected, reloading page...");
-            window.location.reload();
-        }
-    };
-    ws.onerror = function (error) {
-        console.error("WebSocket error:", error);
-    };
-    ws.onclose = function () {
-        console.log("WebSocket connection closed");
-        setTimeout(()=>{ window.location.reload(); }, 1000)
-    };
-  }
-  </script>`
-
 const METADATA_KEYS = [
   "title",
   "description",
@@ -72,8 +53,9 @@ const assembleMetadata = (metadata: Metadata) => {
 
 export type PageResult = { html: string } | { error: string }
 
-export const errorPageHtml = (pageName: string, message: string) =>
-  `<title>${messages.escapeHtml(pageName)} - 500</title><pre>${messages.escapeHtml(message)}</pre>${HMR_STRING}`
+export type PageOptions = {
+  append?: { scripts?: string }
+}
 
 const importModule = async <T>(filePath: string, cacheBuster: string): Promise<T | null> => {
   if (!fs.existsSync(filePath)) return null
@@ -96,15 +78,18 @@ const compileSyncScript = async (filePath: string) => {
   return `<script>(() => {\n${result.outputFiles[0]?.text ?? ""}\n})()</script>`
 }
 
-export const producePage = async (pageName: string): Promise<PageResult> => {
+export const producePage = async (
+  pageName: string,
+  options: PageOptions = {},
+): Promise<PageResult> => {
   try {
-    return await assemblePage(pageName)
+    return await assemblePage(pageName, options)
   } catch (err) {
     return { error: `Unexpected error while producing the page: ${messages.errorDetails(err)}` }
   }
 }
 
-const assemblePage = async (pageName: string): Promise<PageResult> => {
+const assemblePage = async (pageName: string, options: PageOptions): Promise<PageResult> => {
   const fail = (error: string) => ({ error })
   let cacheBuster = ""
   if (process.env.NODE_ENV === "development") {
@@ -254,9 +239,7 @@ const assemblePage = async (pageName: string): Promise<PageResult> => {
 
   scriptsHtml += html`<script type="module" src="${pageUrl}/index.js"></script>`
 
-  if (process.env.NODE_ENV === "development") {
-    scriptsHtml += HMR_STRING
-  }
+  scriptsHtml += options.append?.scripts ?? ""
 
   let assembledHtml = await fs.promises.readFile(layoutPath, "utf-8")
 
