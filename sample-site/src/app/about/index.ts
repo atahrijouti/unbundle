@@ -9,7 +9,7 @@ export const config: Config = {
 
 export const metadata: Partial<Metadata> = {
   title: "About · unbundle sample site",
-  description: "This page uses the plain layout.",
+  description: "This page uses the plain layout: no navigation & no theme.",
 }
 
 const styles = css`
