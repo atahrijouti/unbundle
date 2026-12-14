@@ -11,6 +11,7 @@ import { copyNodeModulesDependencies, prepareDist, transpileTsFiles } from "../t
 import { cantListPagesMessage, getPages, pagesFolder, SERVED_MIME_TYPES } from "../utils/lib"
 import { debounce } from "../utils/functions"
 import { copyKeepingStructure, folderExists, remakeDir } from "../utils/fs"
+import { escapeHtml } from "../utils/html"
 import * as messages from "../utils/messages"
 import { CONFIG } from "../config"
 import { version } from "../../package.json"
@@ -41,7 +42,7 @@ const LIVE_RELOAD_SCRIPT = `<script>
   </script>`
 
 const errorPageHtml = (pageName: string, message: string) =>
-  `<title>${messages.escapeHtml(pageName)} - 500</title><pre>${messages.escapeHtml(message)}</pre>${LIVE_RELOAD_SCRIPT}`
+  `<title>${escapeHtml(pageName)} - 500</title><pre>${escapeHtml(message)}</pre>${LIVE_RELOAD_SCRIPT}`
 
 const sockets = new Set<WebSocket>()
 
@@ -160,7 +161,6 @@ const answerRequest = async (req: IncomingMessage, res: ServerResponse) => {
     const page = await producePage(pageName, {
       mode: "development",
       append: { scripts: LIVE_RELOAD_SCRIPT },
-      keepPlaceholders: true,
     })
     if ("error" in page) {
       console.error(page.error)

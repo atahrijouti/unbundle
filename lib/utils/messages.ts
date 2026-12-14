@@ -18,11 +18,3 @@ export const describe = (value: unknown) => {
   if (typeof value === "object") return "an object"
   return `a ${typeof value}`
 }
-
-export const escapeHtml = (text: string) =>
-  text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;")

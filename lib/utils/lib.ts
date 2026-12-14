@@ -19,9 +19,12 @@ export const SERVED_MIME_TYPES: Record<string, string> = {
   ".webp": "image/webp",
 }
 
-export const pagesFolder = () => path.join(CONFIG.SRC_FOLDER, "app")
+export const PAGES_FOLDER_NAME = "app"
+export const LAYOUTS_FOLDER_NAME = "layouts"
 
-export const layoutsFolder = () => path.join(CONFIG.SRC_FOLDER, "layouts")
+export const pagesFolder = () => path.join(CONFIG.SRC_FOLDER, PAGES_FOLDER_NAME)
+
+export const layoutsFolder = () => path.join(CONFIG.SRC_FOLDER, LAYOUTS_FOLDER_NAME)
 
 export const cantListPagesMessage = () => `Can't list pages: ${displayPath(pagesFolder())}`
 
