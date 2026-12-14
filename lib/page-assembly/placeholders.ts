@@ -5,6 +5,7 @@ import type { Metadata } from "../types"
 import { html } from "../client/tags"
 import { CONFIG } from "../config"
 import * as importMapUtils from "../utils/import-map"
+import { escapeHtml } from "../utils/html"
 import * as messages from "../utils/messages"
 import type { CheckedPage, PageResult, ResolvedPageOptions } from "./types"
 
@@ -47,7 +48,7 @@ const compileSyncScript = async (filePath: string) => {
 }
 
 const fillTitle = async (page: Pick<CheckedPage, "title">): Promise<PageResult> => ({
-  html: String(page.title),
+  html: escapeHtml(String(page.title)),
 })
 
 const fillSyncScripts = async (
@@ -69,12 +70,15 @@ const fillSyncScripts = async (
 const fillStyles = async (
   page: Pick<CheckedPage, "layoutDir" | "layoutUrl" | "pageDir" | "pageUrl">,
 ): Promise<PageResult> => {
+  const layoutUrl = escapeHtml(page.layoutUrl)
+  const pageUrl = escapeHtml(page.pageUrl)
+
   let stylesHtml = ""
   if (fs.existsSync(path.join(page.layoutDir, "styles.css"))) {
-    stylesHtml += html`<link rel="stylesheet" href="${page.layoutUrl}/styles.css" />`
+    stylesHtml += html`<link rel="stylesheet" href="${layoutUrl}/styles.css" />`
   }
   if (fs.existsSync(path.join(page.pageDir, "styles.css"))) {
-    stylesHtml += html`<link rel="stylesheet" href="${page.pageUrl}/styles.css" />`
+    stylesHtml += html`<link rel="stylesheet" href="${pageUrl}/styles.css" />`
   }
   return { html: stylesHtml }
 }
@@ -83,6 +87,9 @@ const fillScripts = async (
   page: Pick<CheckedPage, "layoutDir" | "layoutUrl" | "pageUrl">,
   appendScripts: string,
 ): Promise<PageResult> => {
+  const layoutUrl = escapeHtml(page.layoutUrl)
+  const pageUrl = escapeHtml(page.pageUrl)
+
   let importMap: Record<string, string> | null
   try {
     importMap = await importMapUtils.read(path.join(CONFIG.SRC_FOLDER, "import-map.json"))
@@ -96,7 +103,7 @@ const fillScripts = async (
     if (CONFIG.BASE_URL !== "/") {
       importMap = importMapUtils.prefixRelativePaths(importMap, CONFIG.BASE_URL)
     }
-    const importMapJson = JSON.stringify(importMap)
+    const importMapJson = JSON.stringify(importMap).replaceAll("<", "\\u003c")
 
     scriptsHtml += html`<script type="importmap">
       {
@@ -106,10 +113,10 @@ const fillScripts = async (
   }
 
   if (fs.existsSync(path.join(page.layoutDir, "global.ts"))) {
-    scriptsHtml += html`<script type="module" src="${page.layoutUrl}/global.js"></script>`
+    scriptsHtml += html`<script type="module" src="${layoutUrl}/global.js"></script>`
   }
 
-  scriptsHtml += html`<script type="module" src="${page.pageUrl}/index.js"></script>`
+  scriptsHtml += html`<script type="module" src="${pageUrl}/index.js"></script>`
 
   scriptsHtml += appendScripts
 
@@ -128,14 +135,13 @@ const fillMetadata = async (page: Pick<CheckedPage, "metadata">): Promise<PageRe
       case "theme-color":
       case "color-scheme":
       case "description":
-        // prettier-ignore
-        metaTags.push(html`<meta name="${key}" content="${value.replaceAll('"', "&quot;").replaceAll("'", "&#39;")}" />`)
+        metaTags.push(html`<meta name="${key}" content="${escapeHtml(value)}" />`)
         break
       case "manifest":
-        metaTags.push(html`<link rel="manifest" href="${value}" />`)
+        metaTags.push(html`<link rel="manifest" href="${escapeHtml(value)}" />`)
         break
       case "icon":
-        metaTags.push(html`<link rel="icon" href="${value}" type="image/png" />`)
+        metaTags.push(html`<link rel="icon" href="${escapeHtml(value)}" type="image/png" />`)
         break
       default:
         key satisfies never
