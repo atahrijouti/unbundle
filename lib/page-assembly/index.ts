@@ -212,10 +212,8 @@ const assemblePage = async (
   }
 
   const title = metadata.title
-  if (title !== undefined && typeof title !== "string" && typeof title !== "function") {
-    return fail(
-      `title is ${messages.describe(title)}, not a string or a function: ${sources.title}`,
-    )
+  if (title !== undefined && typeof title !== "string") {
+    return fail(`title is ${messages.describe(title)}, not a string: ${sources.title}`)
   }
   for (const key of METADATA_KEYS) {
     if (key === "title") continue
@@ -268,27 +266,7 @@ const assemblePage = async (
 
   let assembledHtml = await fs.promises.readFile(layoutPath, "utf-8")
 
-  if (typeof title === "function") {
-    let titleError: string | undefined
-    assembledHtml = assembledHtml.replace("{{title}}", (...args: unknown[]) => {
-      let value: unknown
-      try {
-        value = (title as (...args: unknown[]) => unknown)(...args)
-      } catch (err) {
-        titleError = `Calling title() failed: ${sources.title}\n${messages.errorDetails(err)}`
-        return ""
-      }
-      if (typeof value !== "string") {
-        if (value instanceof Promise) value.catch(() => {})
-        titleError = `title() returned ${messages.describe(value)}, not a string: ${sources.title}`
-        return ""
-      }
-      return value
-    })
-    if (titleError) return fail(titleError)
-  } else {
-    assembledHtml = assembledHtml.replace("{{title}}", String(title))
-  }
+  assembledHtml = assembledHtml.replace("{{title}}", String(title))
   assembledHtml = assembledHtml.replace("<!-- {{sync-scripts}} -->", syncScriptsHtml)
   assembledHtml = assembledHtml.replace("<!-- {{styles}} -->", stylesHtml)
   assembledHtml = assembledHtml.replace("<!-- {{scripts}} -->", scriptsHtml)
