@@ -8,7 +8,7 @@ import { html } from "../client/tags"
 import { CONFIG } from "../config"
 import * as importMapUtils from "../utils/import-map"
 import { isRecord } from "../utils/functions"
-import { layoutsFolder, pagesFolder } from "../utils/lib"
+import { LAYOUTS_FOLDER_NAME, PAGES_FOLDER_NAME, layoutsFolder, pagesFolder } from "../utils/lib"
 import * as messages from "../utils/messages"
 
 const METADATA_KEYS = [
@@ -232,8 +232,8 @@ const assemblePage = async (
     return fail((err as Error).message)
   }
 
-  const layoutUrl = `${CONFIG.BASE_URL}layouts/${layoutName}`
-  const pageUrl = `${CONFIG.BASE_URL}app/${pageName}`
+  const layoutUrl = `${CONFIG.BASE_URL}${LAYOUTS_FOLDER_NAME}/${layoutName}`
+  const pageUrl = `${CONFIG.BASE_URL}${PAGES_FOLDER_NAME}/${pageName}`
 
   let stylesHtml = ""
   if (fs.existsSync(path.join(layoutDir, "styles.css"))) {
