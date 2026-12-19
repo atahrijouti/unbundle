@@ -2,8 +2,8 @@ import path from "node:path"
 import fs from "node:fs"
 import { pathToFileURL } from "node:url"
 import esbuild from "esbuild"
-import type { Module } from "../types"
 import { CONFIG } from "../config"
+import { isRecord } from "../utils/functions"
 import * as importMapUtils from "../utils/import-map"
 import { LAYOUTS_FOLDER_NAME, PAGES_FOLDER_NAME, layoutsFolder, pagesFolder } from "../utils/lib"
 import * as messages from "../utils/messages"
@@ -70,7 +70,20 @@ export const loadPage = async (pageName: string): Promise<LoadedPage | { error: 
     return fail(`Can't access module: ${messages.displayPath(modulePath)}`)
   }
 
-  const layoutName = (module.config as Module["config"])?.layout ?? "main"
+  const config = module.config
+  if (config != null && !isRecord(config)) {
+    return fail(
+      `config export is ${messages.describe(config)}, not an object: ${messages.displayPath(modulePath)}`,
+    )
+  }
+  const layout = config?.layout
+  if (layout != null && typeof layout !== "string") {
+    return fail(
+      `layout is ${messages.describe(layout)}, not a string: ${messages.displayPath(modulePath)}`,
+    )
+  }
+
+  const layoutName = layout ?? "main"
   const layoutDir = path.resolve(layoutsFolder(), layoutName)
   const layoutPath = path.join(layoutDir, "layout.html")
   const layoutMetadataPath = path.join(layoutDir, "metadata.ts")
