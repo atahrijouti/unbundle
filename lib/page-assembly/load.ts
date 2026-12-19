@@ -66,7 +66,7 @@ export const loadPage = async (
     return fail(`Failed to load ${messages.displayPath(modulePath)}: ${err}`)
   }
   if (pageModule == null) {
-    return fail(`Can't access module: ${messages.displayPath(modulePath)}`)
+    return fail(`Missing page file: ${messages.displayPath(modulePath)}`)
   }
 
   const pageConfig = pageModule.config
@@ -91,7 +91,7 @@ export const loadPage = async (
   const layoutMetadataPath = path.join(layoutDir, "metadata.ts")
 
   if (!fs.existsSync(layoutPath)) {
-    return fail(`Can't access layout: ${messages.displayPath(layoutPath)}`)
+    return fail(`Missing layout file: ${messages.displayPath(layoutPath)}`)
   }
 
   let layoutMetadataModule: Record<string, unknown> | null
