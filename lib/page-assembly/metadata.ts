@@ -1,6 +1,6 @@
 import type { Metadata } from "../types"
 import { isRecord } from "../utils/functions"
-import { typeMessage } from "../utils/errors"
+import * as messages from "../utils/messages"
 import { METADATA_KEYS, isMetadataKey } from "./placeholders"
 
 export type MetadataLevel = { metadata: unknown; displayPath: string }
@@ -22,7 +22,7 @@ export const mergeMetadata = (
     const value = merged[key]
     if (value !== undefined && typeof value !== "string") {
       return {
-        error: typeMessage(`metadata.${key}`, value, "a string", displayPaths[key]),
+        error: `metadata.${key} is ${messages.describe(value)}, not a string: ${displayPaths[key]}`,
       }
     }
   }
