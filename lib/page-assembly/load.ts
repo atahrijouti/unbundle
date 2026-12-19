@@ -80,6 +80,9 @@ export const loadPage = async (
   }
 
   const layoutName = layout ?? "main"
+  if (layoutName !== path.basename(layoutName) || ["", ".", ".."].includes(layoutName)) {
+    return fail(`layout is "${layoutName}", not a folder name: ${messages.displayPath(modulePath)}`)
+  }
   const layoutDir = path.resolve(site.srcFolder, LAYOUTS_FOLDER_NAME, layoutName)
   const layoutPath = path.join(layoutDir, "layout.html")
   const layoutMetadataPath = path.join(layoutDir, "metadata.ts")
