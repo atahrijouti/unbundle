@@ -3,7 +3,7 @@ import { html } from "../client/tags"
 import * as importMapUtils from "../utils/import-map"
 import { escapeHtml } from "../utils/html"
 import * as messages from "../utils/messages"
-import type { PageResult, ResolvedPage, ResolvedPageOptions } from "./types"
+import type { PageResult, ResolvedPage, ResolvedOptions } from "./types"
 
 type Fill = () => Promise<PageResult>
 
@@ -142,7 +142,7 @@ const fillContent = async (page: Pick<ResolvedPage, "content" | "source">): Prom
 
 export const fillPlaceholders = async (
   page: ResolvedPage,
-  options: ResolvedPageOptions,
+  options: ResolvedOptions,
 ): Promise<PageResult> => {
   const fills: Partial<Record<string, Fill>> = {
     title: () => fillTitle(page),

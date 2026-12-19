@@ -4,12 +4,12 @@ export type PageResult = { html: string } | { error: string }
 
 export type Mode = "development" | "production"
 
-export type PageOptions = {
+export type Options = {
   mode: Mode
   append?: { scripts?: string }
 }
 
-export type ResolvedPageOptions = {
+export type ResolvedOptions = {
   mode: Mode
   append: { scripts: string }
 }

@@ -5,25 +5,18 @@ import * as messages from "../utils/messages"
 import { loadPage } from "./load"
 import { mergeMetadata } from "./metadata"
 import { fillPlaceholders } from "./placeholders"
-import type {
-  LoadedPage,
-  Mode,
-  PageOptions,
-  PageResult,
-  ResolvedPage,
-  ResolvedPageOptions,
-} from "./types"
+import type { LoadedPage, Mode, Options, PageResult, ResolvedPage, ResolvedOptions } from "./types"
 
-export type { PageOptions, PageResult }
+export type { Options, PageResult }
 export { loadPage }
 
 const MODES: ReadonlySet<Mode> = new Set(["development", "production"])
 
-const PAGE_OPTION_DEFAULTS = {
+const DEFAULTS = {
   append: { scripts: "" },
 }
 
-const resolveOptions = (options: PageOptions): ResolvedPageOptions | { error: string } => {
+const resolveOptions = (options: Options): ResolvedOptions | { error: string } => {
   if (!MODES.has(options.mode)) {
     let shownMode = messages.describe(options.mode)
     if (typeof options.mode === "string") shownMode = `"${options.mode}"`
@@ -31,7 +24,7 @@ const resolveOptions = (options: PageOptions): ResolvedPageOptions | { error: st
   }
   return {
     mode: options.mode,
-    append: { scripts: options.append?.scripts ?? PAGE_OPTION_DEFAULTS.append.scripts },
+    append: { scripts: options.append?.scripts ?? DEFAULTS.append.scripts },
   }
 }
 
@@ -42,7 +35,7 @@ export const producePage = async ({
 }: {
   pageName: string
   siteConfig: Pick<UNBUNDLE_CONFIG, "srcFolder" | "baseUrl">
-  options: PageOptions
+  options: Options
 }): Promise<PageResult> => {
   const resolvedOptions = resolveOptions(options)
   if ("error" in resolvedOptions) return resolvedOptions
@@ -59,7 +52,7 @@ export const producePage = async ({
 
 export const assemblePage = async (
   loaded: LoadedPage,
-  options: ResolvedPageOptions,
+  options: ResolvedOptions,
 ): Promise<PageResult> => {
   const page = resolvePage(loaded)
   if ("error" in page) return page
