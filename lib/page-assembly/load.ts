@@ -5,7 +5,7 @@ import esbuild from "esbuild"
 import { isRecord } from "../utils/functions"
 import * as importMapUtils from "../utils/import-map"
 import { LAYOUTS_FOLDER_NAME, PAGES_FOLDER_NAME, type UNBUNDLE_CONFIG } from "../config"
-import { failureMessage } from "../utils/errors"
+import { failureMessage, typeMessage } from "../utils/errors"
 import * as messages from "../utils/messages"
 import type { LoadedPage } from "./types"
 
@@ -75,14 +75,12 @@ export const loadPage = async (
   const pageConfig = pageModule.config
   if (pageConfig != null && !isRecord(pageConfig)) {
     return fail(
-      `config export is ${messages.describe(pageConfig)}, not an object: ${messages.displayPath(modulePath)}`,
+      typeMessage("config export", pageConfig, "an object", messages.displayPath(modulePath)),
     )
   }
   const layout = pageConfig?.layout
   if (layout != null && typeof layout !== "string") {
-    return fail(
-      `config.layout is ${messages.describe(layout)}, not a string: ${messages.displayPath(modulePath)}`,
-    )
+    return fail(typeMessage("config.layout", layout, "a string", messages.displayPath(modulePath)))
   }
 
   const layoutName = layout ?? "main"

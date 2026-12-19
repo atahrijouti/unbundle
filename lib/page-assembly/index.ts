@@ -1,7 +1,7 @@
 import prettier from "prettier"
 import type { UNBUNDLE_CONFIG } from "../config"
 import { isRecord } from "../utils/functions"
-import { failureMessage } from "../utils/errors"
+import { failureMessage, typeMessage } from "../utils/errors"
 import * as messages from "../utils/messages"
 import { loadPage } from "./load"
 import { mergeMetadata } from "./metadata"
@@ -89,7 +89,7 @@ const resolvePage = (loadedPage: LoadedPage): ResolvedPage | { error: string } =
   }
   if (!isRecord(siteMetadata.value)) {
     return fail(
-      `metadata export is ${messages.describe(siteMetadata.value)}, not an object: ${siteMetadata.displayPath}`,
+      typeMessage("metadata export", siteMetadata.value, "an object", siteMetadata.displayPath),
     )
   }
 
@@ -98,19 +98,20 @@ const resolvePage = (loadedPage: LoadedPage): ResolvedPage | { error: string } =
     return fail(`Missing content export: ${loadedPage.displayPath}`)
   }
   if (typeof content !== "function") {
-    return fail(
-      `content export is ${messages.describe(content)}, not a function: ${loadedPage.displayPath}`,
-    )
+    return fail(typeMessage("content export", content, "a function", loadedPage.displayPath))
   }
   if (pageMetadata != null && !isRecord(pageMetadata)) {
-    return fail(
-      `metadata export is ${messages.describe(pageMetadata)}, not an object: ${loadedPage.displayPath}`,
-    )
+    return fail(typeMessage("metadata export", pageMetadata, "an object", loadedPage.displayPath))
   }
 
   if (layout.metadata.value != null && !isRecord(layout.metadata.value)) {
     return fail(
-      `metadata export is ${messages.describe(layout.metadata.value)}, not an object: ${layout.metadata.displayPath}`,
+      typeMessage(
+        "metadata export",
+        layout.metadata.value,
+        "an object",
+        layout.metadata.displayPath,
+      ),
     )
   }
 
