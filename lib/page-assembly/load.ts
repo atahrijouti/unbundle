@@ -78,13 +78,15 @@ export const loadPage = async (
   const layout = pageConfig?.layout
   if (layout != null && typeof layout !== "string") {
     return fail(
-      `layout is ${messages.describe(layout)}, not a string: ${messages.displayPath(modulePath)}`,
+      `config.layout is ${messages.describe(layout)}, not a string: ${messages.displayPath(modulePath)}`,
     )
   }
 
   const layoutName = layout ?? "main"
   if (layoutName !== path.basename(layoutName) || ["", ".", ".."].includes(layoutName)) {
-    return fail(`layout is "${layoutName}", not a folder name: ${messages.displayPath(modulePath)}`)
+    return fail(
+      `config.layout is "${layoutName}", not a folder name: ${messages.displayPath(modulePath)}`,
+    )
   }
   const layoutDir = path.resolve(siteConfig.srcFolder, LAYOUTS_FOLDER_NAME, layoutName)
   const layoutPath = path.join(layoutDir, "layout.html")

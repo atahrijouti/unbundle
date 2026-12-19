@@ -21,7 +21,9 @@ export const mergeMetadata = (
   for (const key of METADATA_KEYS) {
     const value = merged[key]
     if (value !== undefined && typeof value !== "string") {
-      return { error: `${key} is ${messages.describe(value)}, not a string: ${displayPaths[key]}` }
+      return {
+        error: `metadata.${key} is ${messages.describe(value)}, not a string: ${displayPaths[key]}`,
+      }
     }
   }
 
