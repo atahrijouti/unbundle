@@ -40,6 +40,9 @@ export const producePage = async (
   site: Site,
   options: PageOptions,
 ): Promise<PageResult> => {
+  const resolvedOptions = resolveOptions(options)
+  if ("error" in resolvedOptions) return resolvedOptions
+
   let loaded: LoadedPage | { error: string }
   try {
     loaded = await loadPage(pageName, site)
@@ -47,21 +50,19 @@ export const producePage = async (
     return { error: `Unexpected error while loading the page: ${messages.errorDetails(err)}` }
   }
   if ("error" in loaded) return loaded
-  return assemblePage(loaded, options)
+  return assemblePage(loaded, resolvedOptions)
 }
 
 export const assemblePage = async (
   loaded: LoadedPage,
-  options: PageOptions,
+  options: ResolvedPageOptions,
 ): Promise<PageResult> => {
-  const resolvedOptions = resolveOptions(options)
-  if ("error" in resolvedOptions) return resolvedOptions
   const page = resolvePage(loaded)
   if ("error" in page) return page
 
   let html: string
   try {
-    const filled = await fillPlaceholders(page, resolvedOptions)
+    const filled = await fillPlaceholders(page, options)
     if ("error" in filled) return filled
     html = filled.html
   } catch (err) {
