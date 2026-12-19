@@ -4,9 +4,9 @@ import { pathToFileURL } from "node:url"
 import esbuild from "esbuild"
 import { isRecord } from "../utils/functions"
 import * as importMapUtils from "../utils/import-map"
-import { LAYOUTS_FOLDER_NAME, PAGES_FOLDER_NAME } from "../config"
+import { LAYOUTS_FOLDER_NAME, PAGES_FOLDER_NAME, type UNBUNDLE_CONFIG } from "../config"
 import * as messages from "../utils/messages"
-import type { LoadedPage, Site } from "./types"
+import type { LoadedPage } from "./types"
 
 const importModule = async (
   filePath: string,
@@ -41,12 +41,12 @@ const compileSyncScript = async (
 
 export const loadPage = async (
   pageName: string,
-  site: Site,
+  siteConfig: Pick<UNBUNDLE_CONFIG, "srcFolder" | "baseUrl">,
 ): Promise<LoadedPage | { error: string }> => {
   const fail = (error: string) => ({ error })
   const cacheBuster = `?t=${Date.now()}`
 
-  const siteMetadataPath = path.resolve(site.srcFolder, "metadata.ts")
+  const siteMetadataPath = path.resolve(siteConfig.srcFolder, "metadata.ts")
   let siteMetadata: Record<string, unknown> | null
   try {
     siteMetadata = await importModule(siteMetadataPath, cacheBuster)
@@ -54,7 +54,7 @@ export const loadPage = async (
     return fail(`Failed to load ${messages.displayPath(siteMetadataPath)}: ${err}`)
   }
 
-  const pageDir = path.resolve(site.srcFolder, PAGES_FOLDER_NAME, pageName)
+  const pageDir = path.resolve(siteConfig.srcFolder, PAGES_FOLDER_NAME, pageName)
   const modulePath = path.join(pageDir, "index.ts")
   let module: Record<string, unknown> | null
   try {
@@ -83,7 +83,7 @@ export const loadPage = async (
   if (layoutName !== path.basename(layoutName) || ["", ".", ".."].includes(layoutName)) {
     return fail(`layout is "${layoutName}", not a folder name: ${messages.displayPath(modulePath)}`)
   }
-  const layoutDir = path.resolve(site.srcFolder, LAYOUTS_FOLDER_NAME, layoutName)
+  const layoutDir = path.resolve(siteConfig.srcFolder, LAYOUTS_FOLDER_NAME, layoutName)
   const layoutPath = path.join(layoutDir, "layout.html")
   const layoutMetadataPath = path.join(layoutDir, "metadata.ts")
 
@@ -105,7 +105,7 @@ export const loadPage = async (
 
   let importMap: Record<string, string> | null
   try {
-    importMap = await importMapUtils.read(path.join(site.srcFolder, "import-map.json"))
+    importMap = await importMapUtils.read(path.join(siteConfig.srcFolder, "import-map.json"))
   } catch (err) {
     return fail((err as Error).message)
   }
@@ -113,13 +113,13 @@ export const loadPage = async (
   return {
     module,
     source: messages.displayPath(modulePath),
-    url: `${site.baseUrl}${PAGES_FOLDER_NAME}/${pageName}`,
+    url: `${siteConfig.baseUrl}${PAGES_FOLDER_NAME}/${pageName}`,
     hasStyles: fs.existsSync(path.join(pageDir, "styles.css")),
     syncScript: pageSyncScript.code,
     layout: {
       file: await fs.promises.readFile(layoutPath, "utf-8"),
       source: messages.displayPath(layoutPath),
-      url: `${site.baseUrl}${LAYOUTS_FOLDER_NAME}/${layoutName}`,
+      url: `${siteConfig.baseUrl}${LAYOUTS_FOLDER_NAME}/${layoutName}`,
       metadata: {
         value: layoutMetadata?.metadata,
         source: messages.displayPath(layoutMetadataPath),
@@ -133,6 +133,6 @@ export const loadPage = async (
       source: messages.displayPath(siteMetadataPath),
     },
     importMap,
-    baseUrl: site.baseUrl,
+    baseUrl: siteConfig.baseUrl,
   }
 }

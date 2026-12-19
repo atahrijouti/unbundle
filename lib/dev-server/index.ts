@@ -24,8 +24,6 @@ const config = await loadConfig()
 
 const IGNORED_EXTENSIONS = new Set([".bck"])
 
-const site = { srcFolder: config.srcFolder, baseUrl: config.baseUrl }
-
 const LIVE_RELOAD_SCRIPT = `<script>
   {
     const ws = new WebSocket(location.origin.replace(/^http/, "ws"));
@@ -162,7 +160,7 @@ const answerRequest = async (req: IncomingMessage, res: ServerResponse) => {
 
   if (pages.has(pageName)) {
     console.log(`Route :\t ${pageName} - ${Date.now()}`)
-    const page = await producePage(pageName, site, {
+    const page = await producePage(pageName, config, {
       mode: "development",
       append: { scripts: LIVE_RELOAD_SCRIPT },
     })

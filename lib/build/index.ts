@@ -18,7 +18,6 @@ if (noPagesFolder) {
 }
 
 const pages = getPages(config.srcFolder)
-const site = { srcFolder: config.srcFolder, baseUrl: config.baseUrl }
 
 const build = async () => {
   console.log("Starting build process...")
@@ -41,7 +40,7 @@ const build = async () => {
 
   const failed: string[] = []
   for (const pageName of pages) {
-    const page = await producePage(pageName, site, { mode: "production" })
+    const page = await producePage(pageName, config, { mode: "production" })
     if ("error" in page) {
       console.error(`Failed: ${pageName}: ${page.error}`)
       failed.push(pageName)

@@ -1,4 +1,5 @@
 import prettier from "prettier"
+import type { UNBUNDLE_CONFIG } from "../config"
 import { isRecord } from "../utils/functions"
 import * as messages from "../utils/messages"
 import { loadPage } from "./load"
@@ -11,10 +12,9 @@ import type {
   PageResult,
   ResolvedPage,
   ResolvedPageOptions,
-  Site,
 } from "./types"
 
-export type { PageOptions, PageResult, Site }
+export type { PageOptions, PageResult }
 export { loadPage }
 
 const MODES: ReadonlySet<Mode> = new Set(["development", "production"])
@@ -37,7 +37,7 @@ const resolveOptions = (options: PageOptions): ResolvedPageOptions | { error: st
 
 export const producePage = async (
   pageName: string,
-  site: Site,
+  siteConfig: Pick<UNBUNDLE_CONFIG, "srcFolder" | "baseUrl">,
   options: PageOptions,
 ): Promise<PageResult> => {
   const resolvedOptions = resolveOptions(options)
@@ -45,7 +45,7 @@ export const producePage = async (
 
   let loaded: LoadedPage | { error: string }
   try {
-    loaded = await loadPage(pageName, site)
+    loaded = await loadPage(pageName, siteConfig)
   } catch (err) {
     return { error: `Unexpected error while loading the page: ${messages.errorDetails(err)}` }
   }
