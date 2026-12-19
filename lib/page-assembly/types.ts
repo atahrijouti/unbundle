@@ -14,14 +14,36 @@ export type ResolvedPageOptions = {
   append: { scripts: string }
 }
 
-export type CheckedPage = {
-  title: string | undefined
-  metadata: Metadata
+export type CompiledScript = { code: string } | { error: string }
+
+export type LoadedPage = {
+  module: Record<string, unknown>
+  source: string
+  url: string
+  hasStyles: boolean
+  syncScript: CompiledScript | null
+  layout: {
+    file: string
+    source: string
+    url: string
+    metadata: { value: unknown; source: string }
+    hasStyles: boolean
+    hasGlobalScript: boolean
+    syncScript: CompiledScript | null
+  }
+  siteMetadata: { value: unknown; source: string }
+  importMap: { value: Record<string, string> | null } | { error: string }
+  baseUrl: string
+}
+
+export type ResolvedPage = {
+  metadata: Partial<Metadata>
   content: () => unknown
-  modulePath: string
-  pageDir: string
-  pageUrl: string
-  layoutDir: string
-  layoutUrl: string
-  layoutPath: string
+  source: string
+  url: string
+  hasStyles: boolean
+  syncScript: CompiledScript | null
+  layout: Omit<LoadedPage["layout"], "metadata">
+  importMap: LoadedPage["importMap"]
+  baseUrl: string
 }
