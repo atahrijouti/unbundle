@@ -1,8 +1,7 @@
 import prettier from "prettier"
 import type { UNBUNDLE_CONFIG } from "../config"
 import { isRecord } from "../utils/functions"
-import { failureMessage, typeMessage } from "../utils/errors"
-import * as messages from "../utils/messages"
+import { failureMessage, typeMessage, valueMessage } from "../utils/errors"
 import { loadPage } from "./load"
 import { mergeMetadata } from "./metadata"
 import { fillPlaceholders } from "./placeholders"
@@ -19,9 +18,11 @@ const DEFAULTS = {
 
 const resolveOptions = (options: Options): ResolvedOptions | { error: string } => {
   if (!MODES.has(options.mode)) {
-    let shownMode = messages.describe(options.mode)
-    if (typeof options.mode === "string") shownMode = `"${options.mode}"`
-    return { error: `mode is ${shownMode}, not one of: ${[...MODES].join(", ")}` }
+    const expected = `one of: ${[...MODES].join(", ")}`
+    if (typeof options.mode === "string") {
+      return { error: valueMessage("mode", options.mode, expected) }
+    }
+    return { error: typeMessage("mode", options.mode, expected) }
   }
   return {
     mode: options.mode,

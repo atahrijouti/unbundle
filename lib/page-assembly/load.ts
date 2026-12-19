@@ -5,7 +5,7 @@ import esbuild from "esbuild"
 import { isRecord } from "../utils/functions"
 import * as importMapUtils from "../utils/import-map"
 import { LAYOUTS_FOLDER_NAME, PAGES_FOLDER_NAME, type UNBUNDLE_CONFIG } from "../config"
-import { failureMessage, typeMessage } from "../utils/errors"
+import { failureMessage, typeMessage, valueMessage } from "../utils/errors"
 import * as messages from "../utils/messages"
 import type { LoadedPage } from "./types"
 
@@ -86,7 +86,7 @@ export const loadPage = async (
   const layoutName = layout ?? "main"
   if (layoutName !== path.basename(layoutName) || ["", ".", ".."].includes(layoutName)) {
     return fail(
-      `config.layout is "${layoutName}", not a folder name: ${messages.displayPath(modulePath)}`,
+      valueMessage("config.layout", layoutName, "a folder name", messages.displayPath(modulePath)),
     )
   }
   const layoutDir = path.resolve(siteConfig.srcFolder, LAYOUTS_FOLDER_NAME, layoutName)
