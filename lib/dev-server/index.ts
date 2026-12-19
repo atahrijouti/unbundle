@@ -24,7 +24,7 @@ const config = await loadConfig()
 
 const IGNORED_EXTENSIONS = new Set([".bck"])
 
-const site = { srcFolder: config.SRC_FOLDER, baseUrl: config.BASE_URL }
+const site = { srcFolder: config.srcFolder, baseUrl: config.baseUrl }
 
 const LIVE_RELOAD_SCRIPT = `<script>
   {
@@ -60,7 +60,7 @@ const reloadDevEnvironment = debounce(() => {
   })
 }, 750)
 
-await remakeDir(config.DIST_FOLDER)
+await remakeDir(config.distFolder)
 
 try {
   await prepareDist(config)
@@ -90,7 +90,7 @@ const flushChanges = debounce(async () => {
       tasks.push(transpileTsFiles(tsFiles, config))
     }
     tasks.push(
-      ...otherFiles.map((f) => copyKeepingStructure(f, config.SRC_FOLDER, config.DIST_FOLDER)),
+      ...otherFiles.map((f) => copyKeepingStructure(f, config.srcFolder, config.distFolder)),
     )
 
     const results = await Promise.allSettled(tasks)
@@ -103,12 +103,12 @@ const flushChanges = debounce(async () => {
   reloadDevEnvironment()
 }, 50)
 
-const watcher = fs.watch(config.SRC_FOLDER, { recursive: true, persistent: true })
+const watcher = fs.watch(config.srcFolder, { recursive: true, persistent: true })
 watcher.on("change", (_, filename) => {
   if (!filename || typeof filename !== "string") return
   if (IGNORED_EXTENSIONS.has(path.extname(filename))) return
 
-  const fullPath = path.join(config.SRC_FOLDER, filename)
+  const fullPath = path.join(config.srcFolder, filename)
   if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isFile()) return
 
   if (filename === "import-map.json") {
@@ -149,16 +149,16 @@ const answerRequest = async (req: IncomingMessage, res: ServerResponse) => {
     pageName = "home"
   }
 
-  const noPagesFolder = !folderExists(pagesFolder(config.SRC_FOLDER))
+  const noPagesFolder = !folderExists(pagesFolder(config.srcFolder))
   if (noPagesFolder) {
-    const message = cantListPagesMessage(config.SRC_FOLDER)
+    const message = cantListPagesMessage(config.srcFolder)
     console.error(message)
     res.writeHead(500, { "Content-Type": "text/html" })
     res.end(errorPageHtml(pageName, message))
     return
   }
 
-  const pages = new Set(getPages(config.SRC_FOLDER))
+  const pages = new Set(getPages(config.srcFolder))
 
   if (pages.has(pageName)) {
     console.log(`Route :\t ${pageName} - ${Date.now()}`)
@@ -177,14 +177,14 @@ const answerRequest = async (req: IncomingMessage, res: ServerResponse) => {
     return
   }
 
-  const distFile = await serveStaticFile(`${config.DIST_FOLDER}${url.pathname}`)
+  const distFile = await serveStaticFile(`${config.distFolder}${url.pathname}`)
   if (distFile) {
     res.writeHead(200, { "Content-Type": distFile.contentType })
     res.end(distFile.body)
     return
   }
 
-  const publicFile = await serveStaticFile(`${config.PUBLIC_FOLDER}${url.pathname}`)
+  const publicFile = await serveStaticFile(`${config.publicFolder}${url.pathname}`)
   if (publicFile) {
     res.writeHead(200, { "Content-Type": publicFile.contentType })
     res.end(publicFile.body)
@@ -222,11 +222,11 @@ const listen = (port: number): Promise<AddressInfo> => {
     }
     server.once("error", onError)
     server.once("listening", onListening)
-    server.listen(port, config.HOST)
+    server.listen(port, config.host)
   })
 }
 
-const { port } = await listen(config.PORT)
+const { port } = await listen(config.port)
 
 // Attached once listening: the socket server rethrows the server's errors, ports already in use included
 const wss = new WebSocketServer({ server })
@@ -237,7 +237,7 @@ wss.on("connection", (ws) => {
   })
 })
 
-let host = config.HOST ?? "localhost"
+let host = config.host ?? "localhost"
 if (host.includes(":")) {
   host = `[${host}]`
 }

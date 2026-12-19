@@ -11,21 +11,21 @@ process.env.NODE_ENV ??= "production"
 
 const config = await loadConfig()
 
-const noPagesFolder = !folderExists(pagesFolder(config.SRC_FOLDER))
+const noPagesFolder = !folderExists(pagesFolder(config.srcFolder))
 if (noPagesFolder) {
-  console.error(cantListPagesMessage(config.SRC_FOLDER))
+  console.error(cantListPagesMessage(config.srcFolder))
   process.exit(1)
 }
 
-const pages = getPages(config.SRC_FOLDER)
-const site = { srcFolder: config.SRC_FOLDER, baseUrl: config.BASE_URL }
+const pages = getPages(config.srcFolder)
+const site = { srcFolder: config.srcFolder, baseUrl: config.baseUrl }
 
 const build = async () => {
   console.log("Starting build process...")
 
-  await fs.promises.rm(config.OUT_DIR, { recursive: true, force: true })
-  await fs.promises.mkdir(config.OUT_DIR, { recursive: true })
-  await remakeDir(config.DIST_FOLDER)
+  await fs.promises.rm(config.outDir, { recursive: true, force: true })
+  await fs.promises.mkdir(config.outDir, { recursive: true })
+  await remakeDir(config.distFolder)
 
   try {
     await prepareDist(config)
@@ -34,10 +34,10 @@ const build = async () => {
     process.exit(1)
   }
 
-  if (fs.existsSync(config.PUBLIC_FOLDER)) {
-    await fs.promises.cp(config.PUBLIC_FOLDER, config.OUT_DIR, { recursive: true })
+  if (fs.existsSync(config.publicFolder)) {
+    await fs.promises.cp(config.publicFolder, config.outDir, { recursive: true })
   }
-  await fs.promises.cp(config.DIST_FOLDER, config.OUT_DIR, { recursive: true })
+  await fs.promises.cp(config.distFolder, config.outDir, { recursive: true })
 
   const failed: string[] = []
   for (const pageName of pages) {
@@ -51,7 +51,7 @@ const build = async () => {
     if (pageName === "home") {
       fileName = "index"
     }
-    const outputFile = `${config.OUT_DIR}/${fileName}.html`
+    const outputFile = `${config.outDir}/${fileName}.html`
     await fs.promises.writeFile(outputFile, page.html, "utf-8")
     console.log(`Generated: ${outputFile}`)
   }

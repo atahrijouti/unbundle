@@ -11,12 +11,12 @@ import { pagesFolder } from "./utils/lib"
 export const copyNodeModulesDependencies = async (config: UNBUNDLE_CONFIG) => {
   let nodeModulesPromises: Promise<void>[] = []
 
-  const importMap = await importMapUtils.read(`${config.SRC_FOLDER}/import-map.json`)
+  const importMap = await importMapUtils.read(`${config.srcFolder}/import-map.json`)
   if (importMap) {
     nodeModulesPromises = Object.values(importMap)
       .filter((target) => target.startsWith("./node_modules/"))
       .map((target) => {
-        return copyKeepingStructure(target, "node_modules", `${config.DIST_FOLDER}/node_modules`)
+        return copyKeepingStructure(target, "node_modules", `${config.distFolder}/node_modules`)
       })
   }
 
@@ -26,12 +26,12 @@ export const copyNodeModulesDependencies = async (config: UNBUNDLE_CONFIG) => {
 export const prepareDist = async (config: UNBUNDLE_CONFIG) => {
   const [nodeModulesCopy] = await Promise.allSettled([copyNodeModulesDependencies(config)])
 
-  const allFiles = listAllFiles(config.SRC_FOLDER)
+  const allFiles = listAllFiles(config.srcFolder)
   const tsFiles = allFiles.filter((f) => path.extname(f) === ".ts")
   const otherFiles = allFiles.filter((f) => path.extname(f) !== ".ts")
 
   await Promise.all(
-    otherFiles.map((f) => copyKeepingStructure(f, config.SRC_FOLDER, config.DIST_FOLDER)),
+    otherFiles.map((f) => copyKeepingStructure(f, config.srcFolder, config.distFolder)),
   )
   await transpileTsFiles(tsFiles, config)
 
@@ -46,14 +46,14 @@ export const transpileTsFiles = async (files: string[], config: UNBUNDLE_CONFIG)
   })
 
   for (const f of tsFiles) {
-    logTag("Transpile", path.relative(config.SRC_FOLDER, f))
+    logTag("Transpile", path.relative(config.srcFolder, f))
   }
 
   const esbuildPromise = esbuild.build({
     logLevel: "warning",
     entryPoints: tsFiles,
-    outdir: config.DIST_FOLDER,
-    outbase: config.SRC_FOLDER,
+    outdir: config.distFolder,
+    outbase: config.srcFolder,
     format: "esm",
     target: "esnext",
     platform: "browser",
@@ -66,7 +66,7 @@ export const transpileTsFiles = async (files: string[], config: UNBUNDLE_CONFIG)
         name: "append-ready",
         setup(build) {
           const pagesDir = path
-            .resolve(pagesFolder(config.SRC_FOLDER))
+            .resolve(pagesFolder(config.srcFolder))
             .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
           const pageEntry = new RegExp(String.raw`^${pagesDir}[/\\][^/\\]+[/\\]index\.ts$`)
           build.onLoad({ filter: pageEntry }, async (args) => {
