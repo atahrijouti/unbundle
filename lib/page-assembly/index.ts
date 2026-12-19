@@ -1,9 +1,9 @@
 import prettier from "prettier"
-import type { Metadata } from "../types"
 import { isRecord } from "../utils/functions"
 import * as messages from "../utils/messages"
 import { loadPage } from "./load"
-import { METADATA_KEYS, fillPlaceholders, isMetadataKey } from "./placeholders"
+import { mergeMetadata } from "./metadata"
+import { fillPlaceholders } from "./placeholders"
 import type {
   LoadedPage,
   Mode,
@@ -110,40 +110,15 @@ const resolvePage = (loaded: LoadedPage): ResolvedPage | { error: string } => {
     )
   }
 
-  const metadata: Record<string, unknown> = {}
-  const sources: Record<string, string> = {}
-  const levels = [
+  const merged = mergeMetadata([
     { metadata: siteMetadata.value, source: siteMetadata.source },
     { metadata: layout.metadata.value, source: layout.metadata.source },
     { metadata: pageMetadata, source: loaded.source },
-  ]
-  for (const level of levels) {
-    if (!isRecord(level.metadata)) continue
-    for (const [key, value] of Object.entries(level.metadata)) {
-      metadata[key] = value
-      sources[key] = level.source
-    }
-  }
-
-  const title = metadata.title
-  if (title !== undefined && typeof title !== "string") {
-    return fail(`title is ${messages.describe(title)}, not a string: ${sources.title}`)
-  }
-  for (const key of METADATA_KEYS) {
-    if (key === "title") continue
-    const value = metadata[key]
-    if (value && typeof value !== "string") {
-      return fail(`"${key}" is ${messages.describe(value)}, not a string: ${sources[key]}`)
-    }
-  }
-
-  const resolvedMetadata: Partial<Metadata> = {}
-  for (const [key, value] of Object.entries(metadata)) {
-    if (isMetadataKey(key) && typeof value === "string") resolvedMetadata[key] = value
-  }
+  ])
+  if ("error" in merged) return merged
 
   return {
-    metadata: resolvedMetadata,
+    metadata: merged.metadata,
     content: content as () => unknown,
     source: loaded.source,
     url: loaded.url,
