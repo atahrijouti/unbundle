@@ -53,6 +53,9 @@ export const loadPage = async (
   } catch (err) {
     return fail(`Failed to load ${messages.displayPath(siteMetadataPath)}: ${err}`)
   }
+  if (siteMetadataModule == null) {
+    return fail(`Missing site metadata file: ${messages.displayPath(siteMetadataPath)}`)
+  }
 
   const pageDir = path.resolve(siteConfig.srcFolder, PAGES_FOLDER_NAME, pageName)
   const modulePath = path.join(pageDir, "index.ts")
@@ -129,7 +132,7 @@ export const loadPage = async (
       syncScript: layoutSyncScript.code,
     },
     siteMetadata: {
-      value: siteMetadataModule?.metadata,
+      value: siteMetadataModule.metadata,
       displayPath: messages.displayPath(siteMetadataPath),
     },
     importMap,
