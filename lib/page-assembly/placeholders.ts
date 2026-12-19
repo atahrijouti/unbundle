@@ -27,8 +27,8 @@ type MetadataKey = (typeof METADATA_KEYS)[number]
 export const isMetadataKey = (key: string): key is MetadataKey =>
   (METADATA_KEYS as readonly string[]).includes(key)
 
-const fillTitle = async (page: Pick<ResolvedPage, "title">): Promise<PageResult> => ({
-  html: escapeHtml(String(page.title)),
+const fillTitle = async (page: Pick<ResolvedPage, "metadata">): Promise<PageResult> => ({
+  html: escapeHtml(String(page.metadata.title)),
 })
 
 const fillSyncScripts = async (

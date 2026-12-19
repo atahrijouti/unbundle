@@ -133,7 +133,6 @@ const resolvePage = (loaded: LoadedPage): ResolvedPage | { error: string } => {
   }
 
   return {
-    title,
     metadata: resolvedMetadata,
     content: content as () => unknown,
     source: loaded.source,
