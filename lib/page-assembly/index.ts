@@ -1,14 +1,17 @@
-import path from "node:path"
-import fs from "node:fs"
-import { pathToFileURL } from "node:url"
 import prettier from "prettier"
-import type { Metadata, Module } from "../types"
-import { CONFIG } from "../config"
+import type { Metadata } from "../types"
 import { isRecord } from "../utils/functions"
-import { LAYOUTS_FOLDER_NAME, PAGES_FOLDER_NAME, layoutsFolder, pagesFolder } from "../utils/lib"
 import * as messages from "../utils/messages"
+import { loadPage } from "./load"
 import { METADATA_KEYS, fillPlaceholders } from "./placeholders"
-import type { CheckedPage, Mode, PageOptions, PageResult, ResolvedPageOptions } from "./types"
+import type {
+  LoadedPage,
+  Mode,
+  PageOptions,
+  PageResult,
+  ResolvedPage,
+  ResolvedPageOptions,
+} from "./types"
 
 export type { PageOptions, PageResult }
 
@@ -30,128 +33,85 @@ const resolveOptions = (options: PageOptions): ResolvedPageOptions | { error: st
   }
 }
 
-const importModule = async <T>(filePath: string, cacheBuster: string): Promise<T | null> => {
-  if (!fs.existsSync(filePath)) return null
-  return import(pathToFileURL(filePath).href + cacheBuster)
+export const producePage = async (pageName: string, options: PageOptions): Promise<PageResult> => {
+  let loaded: LoadedPage | { error: string }
+  try {
+    loaded = await loadPage(pageName)
+  } catch (err) {
+    return { error: `Unexpected error while loading the page: ${messages.errorDetails(err)}` }
+  }
+  if ("error" in loaded) return loaded
+  return assemblePage(loaded, options)
 }
 
-export const assemblePage = async (pageName: string, options: PageOptions): Promise<PageResult> => {
-  const unexpected = (err: unknown) => ({
-    error: `Unexpected error while assembling the page: ${messages.errorDetails(err)}`,
-  })
-
+const assemblePage = async (loaded: LoadedPage, options: PageOptions): Promise<PageResult> => {
   const resolvedOptions = resolveOptions(options)
   if ("error" in resolvedOptions) return resolvedOptions
-
-  let page: CheckedPage
-  let layoutFile: string
-  try {
-    const checked = await checkPage(pageName)
-    if ("error" in checked) return checked
-    page = checked
-    layoutFile = await fs.promises.readFile(page.layoutPath, "utf-8")
-  } catch (err) {
-    return unexpected(err)
-  }
+  const page = resolvePage(loaded)
+  if ("error" in page) return page
 
   let html: string
   try {
-    const filled = await fillPlaceholders(layoutFile, page, resolvedOptions)
+    const filled = await fillPlaceholders(page, resolvedOptions)
     if ("error" in filled) return filled
     html = filled.html
   } catch (err) {
-    return unexpected(err)
+    return { error: `Unexpected error while assembling the page: ${messages.errorDetails(err)}` }
   }
 
   try {
     return { html: await prettier.format(html, { parser: "html" }) }
   } catch (err) {
     return {
-      error: `Formatting the HTML with Prettier failed: ${messages.displayPath(page.layoutPath)}\n${messages.errorDetails(err)}`,
+      error: `Formatting the HTML with Prettier failed: ${page.layout.source}\n${messages.errorDetails(err)}`,
     }
   }
 }
 
-const checkPage = async (pageName: string): Promise<CheckedPage | { error: string }> => {
+const resolvePage = (loaded: LoadedPage): ResolvedPage | { error: string } => {
   const fail = (error: string) => ({ error })
-  const cacheBuster = `?t=${Date.now()}`
+  const { siteMetadata, layout } = loaded
 
-  const pageDir = path.resolve(pagesFolder(), pageName)
-  const modulePath = path.join(pageDir, "index.ts")
-  const siteMetadataPath = path.resolve(CONFIG.SRC_FOLDER, "metadata.ts")
-
-  let siteMetadata: { metadata?: unknown } | null
-  try {
-    siteMetadata = await importModule(siteMetadataPath, cacheBuster)
-  } catch (err) {
-    return fail(`Failed to load ${messages.displayPath(siteMetadataPath)}: ${err}`)
+  if (siteMetadata.value == null) {
+    return fail(`Missing metadata export: ${siteMetadata.source}`)
   }
-  if (siteMetadata?.metadata == null) {
-    return fail(`Missing metadata export: ${messages.displayPath(siteMetadataPath)}`)
-  }
-  if (!isRecord(siteMetadata.metadata)) {
+  if (!isRecord(siteMetadata.value)) {
     return fail(
-      `metadata export is ${messages.describe(siteMetadata.metadata)}, not an object: ${messages.displayPath(siteMetadataPath)}`,
+      `metadata export is ${messages.describe(siteMetadata.value)}, not an object: ${siteMetadata.source}`,
     )
   }
 
-  let module: Record<string, unknown> | null
-  try {
-    module = await importModule(modulePath, cacheBuster)
-  } catch (err) {
-    return fail(`Failed to load ${messages.displayPath(modulePath)}: ${err}`)
+  const { content, metadata: pageMetadata } = loaded.module
+  if (content == null) {
+    return fail(`Missing content export: ${loaded.source}`)
   }
-  if (module == null) {
-    return fail(`Can't access module: ${messages.displayPath(modulePath)}`)
-  }
-  if (module.content == null) {
-    return fail(`Missing content export: ${messages.displayPath(modulePath)}`)
-  }
-  const content = module.content
   if (typeof content !== "function") {
+    return fail(`content export is ${messages.describe(content)}, not a function: ${loaded.source}`)
+  }
+  if (pageMetadata != null && !isRecord(pageMetadata)) {
     return fail(
-      `content export is ${messages.describe(content)}, not a function: ${messages.displayPath(modulePath)}`,
+      `metadata export is ${messages.describe(pageMetadata)}, not an object: ${loaded.source}`,
     )
   }
-  if (module.metadata != null && !isRecord(module.metadata)) {
+
+  if (layout.metadata.value != null && !isRecord(layout.metadata.value)) {
     return fail(
-      `metadata export is ${messages.describe(module.metadata)}, not an object: ${messages.displayPath(modulePath)}`,
-    )
-  }
-
-  const layoutName = (module.config as Module["config"])?.layout ?? "main"
-  const layoutDir = path.resolve(layoutsFolder(), layoutName)
-  const layoutPath = path.join(layoutDir, "layout.html")
-  const layoutMetadataPath = path.join(layoutDir, "metadata.ts")
-
-  if (!fs.existsSync(layoutPath)) {
-    return fail(`Can't access layout: ${messages.displayPath(layoutPath)}`)
-  }
-
-  let layoutMetadata: { metadata?: unknown } | null
-  try {
-    layoutMetadata = await importModule(layoutMetadataPath, cacheBuster)
-  } catch (err) {
-    return fail(`Failed to load ${messages.displayPath(layoutMetadataPath)}: ${err}`)
-  }
-  if (layoutMetadata?.metadata != null && !isRecord(layoutMetadata.metadata)) {
-    return fail(
-      `metadata export is ${messages.describe(layoutMetadata.metadata)}, not an object: ${messages.displayPath(layoutMetadataPath)}`,
+      `metadata export is ${messages.describe(layout.metadata.value)}, not an object: ${layout.metadata.source}`,
     )
   }
 
   const metadata: Record<string, unknown> = {}
   const sources: Record<string, string> = {}
   const levels = [
-    { metadata: siteMetadata.metadata, displayPath: messages.displayPath(siteMetadataPath) },
-    { metadata: layoutMetadata?.metadata, displayPath: messages.displayPath(layoutMetadataPath) },
-    { metadata: module.metadata, displayPath: messages.displayPath(modulePath) },
+    { metadata: siteMetadata.value, source: siteMetadata.source },
+    { metadata: layout.metadata.value, source: layout.metadata.source },
+    { metadata: pageMetadata, source: loaded.source },
   ]
   for (const level of levels) {
     if (!isRecord(level.metadata)) continue
     for (const [key, value] of Object.entries(level.metadata)) {
       metadata[key] = value
-      sources[key] = level.displayPath
+      sources[key] = level.source
     }
   }
 
@@ -168,14 +128,9 @@ const checkPage = async (pageName: string): Promise<CheckedPage | { error: strin
   }
 
   return {
+    ...loaded,
     title,
     metadata: metadata as Metadata,
     content: content as () => unknown,
-    modulePath,
-    pageDir,
-    pageUrl: `${CONFIG.BASE_URL}${PAGES_FOLDER_NAME}/${pageName}`,
-    layoutDir,
-    layoutUrl: `${CONFIG.BASE_URL}${LAYOUTS_FOLDER_NAME}/${layoutName}`,
-    layoutPath,
   }
 }

@@ -6,7 +6,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net"
 import { WebSocketServer, type WebSocket } from "ws"
 
-import { assemblePage } from "../page-assembly"
+import { producePage } from "../page-assembly"
 import { copyNodeModulesDependencies, prepareDist, transpileTsFiles } from "../transpile"
 import { cantListPagesMessage, getPages, pagesFolder, SERVED_MIME_TYPES } from "../utils/lib"
 import { debounce } from "../utils/functions"
@@ -158,7 +158,7 @@ const answerRequest = async (req: IncomingMessage, res: ServerResponse) => {
 
   if (pages.has(pageName)) {
     console.log(`Route :\t ${pageName} - ${Date.now()}`)
-    const page = await assemblePage(pageName, {
+    const page = await producePage(pageName, {
       mode: "development",
       append: { scripts: LIVE_RELOAD_SCRIPT },
     })

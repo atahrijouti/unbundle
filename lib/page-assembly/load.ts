@@ -1,0 +1,114 @@
+import path from "node:path"
+import fs from "node:fs"
+import { pathToFileURL } from "node:url"
+import esbuild from "esbuild"
+import type { Module } from "../types"
+import { CONFIG } from "../config"
+import * as importMapUtils from "../utils/import-map"
+import { LAYOUTS_FOLDER_NAME, PAGES_FOLDER_NAME, layoutsFolder, pagesFolder } from "../utils/lib"
+import * as messages from "../utils/messages"
+import type { CompiledScript, LoadedPage } from "./types"
+
+const importModule = async (
+  filePath: string,
+  cacheBuster: string,
+): Promise<Record<string, unknown> | null> => {
+  if (!fs.existsSync(filePath)) return null
+  return import(pathToFileURL(filePath).href + cacheBuster)
+}
+
+const compileSyncScript = async (dir: string): Promise<CompiledScript | null> => {
+  const syncPath = path.join(dir, "sync.ts")
+  if (!fs.existsSync(syncPath)) return null
+  try {
+    const result = await esbuild.build({
+      entryPoints: [syncPath],
+      logLevel: "warning",
+      format: "esm",
+      target: "esnext",
+      platform: "browser",
+      write: false,
+      bundle: false,
+      minify: false,
+      charset: "utf8",
+    })
+    return { code: result.outputFiles[0]?.text ?? "" }
+  } catch (err) {
+    return { error: `Failed to compile ${messages.displayPath(syncPath)}: ${err}` }
+  }
+}
+
+const readImportMap = async (): Promise<LoadedPage["importMap"]> => {
+  try {
+    return { value: await importMapUtils.read(path.join(CONFIG.SRC_FOLDER, "import-map.json")) }
+  } catch (err) {
+    return { error: (err as Error).message }
+  }
+}
+
+export const loadPage = async (pageName: string): Promise<LoadedPage | { error: string }> => {
+  const fail = (error: string) => ({ error })
+  const cacheBuster = `?t=${Date.now()}`
+
+  const siteMetadataPath = path.resolve(CONFIG.SRC_FOLDER, "metadata.ts")
+  let siteMetadata: Record<string, unknown> | null
+  try {
+    siteMetadata = await importModule(siteMetadataPath, cacheBuster)
+  } catch (err) {
+    return fail(`Failed to load ${messages.displayPath(siteMetadataPath)}: ${err}`)
+  }
+
+  const pageDir = path.resolve(pagesFolder(), pageName)
+  const modulePath = path.join(pageDir, "index.ts")
+  let module: Record<string, unknown> | null
+  try {
+    module = await importModule(modulePath, cacheBuster)
+  } catch (err) {
+    return fail(`Failed to load ${messages.displayPath(modulePath)}: ${err}`)
+  }
+  if (module == null) {
+    return fail(`Can't access module: ${messages.displayPath(modulePath)}`)
+  }
+
+  const layoutName = (module.config as Module["config"])?.layout ?? "main"
+  const layoutDir = path.resolve(layoutsFolder(), layoutName)
+  const layoutPath = path.join(layoutDir, "layout.html")
+  const layoutMetadataPath = path.join(layoutDir, "metadata.ts")
+
+  if (!fs.existsSync(layoutPath)) {
+    return fail(`Can't access layout: ${messages.displayPath(layoutPath)}`)
+  }
+
+  let layoutMetadata: Record<string, unknown> | null
+  try {
+    layoutMetadata = await importModule(layoutMetadataPath, cacheBuster)
+  } catch (err) {
+    return fail(`Failed to load ${messages.displayPath(layoutMetadataPath)}: ${err}`)
+  }
+
+  return {
+    module,
+    source: messages.displayPath(modulePath),
+    url: `${CONFIG.BASE_URL}${PAGES_FOLDER_NAME}/${pageName}`,
+    hasStyles: fs.existsSync(path.join(pageDir, "styles.css")),
+    syncScript: await compileSyncScript(pageDir),
+    layout: {
+      file: await fs.promises.readFile(layoutPath, "utf-8"),
+      source: messages.displayPath(layoutPath),
+      url: `${CONFIG.BASE_URL}${LAYOUTS_FOLDER_NAME}/${layoutName}`,
+      metadata: {
+        value: layoutMetadata?.metadata,
+        source: messages.displayPath(layoutMetadataPath),
+      },
+      hasStyles: fs.existsSync(path.join(layoutDir, "styles.css")),
+      hasGlobalScript: fs.existsSync(path.join(layoutDir, "global.ts")),
+      syncScript: await compileSyncScript(layoutDir),
+    },
+    siteMetadata: {
+      value: siteMetadata?.metadata,
+      source: messages.displayPath(siteMetadataPath),
+    },
+    importMap: await readImportMap(),
+    baseUrl: CONFIG.BASE_URL,
+  }
+}

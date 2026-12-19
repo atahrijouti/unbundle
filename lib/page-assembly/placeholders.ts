@@ -1,13 +1,9 @@
-import path from "node:path"
-import fs from "node:fs"
-import esbuild from "esbuild"
 import type { Metadata } from "../types"
 import { html } from "../client/tags"
-import { CONFIG } from "../config"
 import * as importMapUtils from "../utils/import-map"
 import { escapeHtml } from "../utils/html"
 import * as messages from "../utils/messages"
-import type { CheckedPage, PageResult, ResolvedPageOptions } from "./types"
+import type { PageResult, ResolvedPage, ResolvedPageOptions } from "./types"
 
 type Fill = () => Promise<PageResult>
 
@@ -31,77 +27,53 @@ type MetadataKey = (typeof METADATA_KEYS)[number]
 const isMetadataKey = (key: string): key is MetadataKey =>
   (METADATA_KEYS as readonly string[]).includes(key)
 
-const compileSyncScript = async (filePath: string) => {
-  const result = await esbuild.build({
-    entryPoints: [filePath],
-    logLevel: "warning",
-    format: "esm",
-    target: "esnext",
-    platform: "browser",
-    write: false,
-    bundle: false,
-    minify: false,
-    charset: "utf8",
-  })
-
-  return `<script>(() => {\n${result.outputFiles[0]?.text ?? ""}\n})()</script>`
-}
-
-const fillTitle = async (page: Pick<CheckedPage, "title">): Promise<PageResult> => ({
+const fillTitle = async (page: Pick<ResolvedPage, "title">): Promise<PageResult> => ({
   html: escapeHtml(String(page.title)),
 })
 
 const fillSyncScripts = async (
-  page: Pick<CheckedPage, "layoutDir" | "pageDir">,
+  page: Pick<ResolvedPage, "layout" | "syncScript">,
 ): Promise<PageResult> => {
   let syncScriptsHtml = ""
-  for (const dir of [page.layoutDir, page.pageDir]) {
-    const syncPath = path.join(dir, "sync.ts")
-    if (!fs.existsSync(syncPath)) continue
-    try {
-      syncScriptsHtml += await compileSyncScript(syncPath)
-    } catch (err) {
-      return { error: `Failed to compile ${messages.displayPath(syncPath)}: ${err}` }
-    }
+  for (const syncScript of [page.layout.syncScript, page.syncScript]) {
+    if (!syncScript) continue
+    if ("error" in syncScript) return syncScript
+    syncScriptsHtml += `<script>(() => {\n${syncScript.code}\n})()</script>`
   }
   return { html: syncScriptsHtml }
 }
 
 const fillStyles = async (
-  page: Pick<CheckedPage, "layoutDir" | "layoutUrl" | "pageDir" | "pageUrl">,
+  page: Pick<ResolvedPage, "layout" | "url" | "hasStyles">,
 ): Promise<PageResult> => {
-  const layoutUrl = escapeHtml(page.layoutUrl)
-  const pageUrl = escapeHtml(page.pageUrl)
+  const layoutUrl = escapeHtml(page.layout.url)
+  const pageUrl = escapeHtml(page.url)
 
   let stylesHtml = ""
-  if (fs.existsSync(path.join(page.layoutDir, "styles.css"))) {
+  if (page.layout.hasStyles) {
     stylesHtml += html`<link rel="stylesheet" href="${layoutUrl}/styles.css" />`
   }
-  if (fs.existsSync(path.join(page.pageDir, "styles.css"))) {
+  if (page.hasStyles) {
     stylesHtml += html`<link rel="stylesheet" href="${pageUrl}/styles.css" />`
   }
   return { html: stylesHtml }
 }
 
 const fillScripts = async (
-  page: Pick<CheckedPage, "layoutDir" | "layoutUrl" | "pageUrl">,
+  page: Pick<ResolvedPage, "layout" | "url" | "importMap" | "baseUrl">,
   appendScripts: string,
 ): Promise<PageResult> => {
-  const layoutUrl = escapeHtml(page.layoutUrl)
-  const pageUrl = escapeHtml(page.pageUrl)
+  const layoutUrl = escapeHtml(page.layout.url)
+  const pageUrl = escapeHtml(page.url)
 
-  let importMap: Record<string, string> | null
-  try {
-    importMap = await importMapUtils.read(path.join(CONFIG.SRC_FOLDER, "import-map.json"))
-  } catch (err) {
-    return { error: (err as Error).message }
-  }
+  if ("error" in page.importMap) return page.importMap
+  let importMap = page.importMap.value
 
   let scriptsHtml = ""
 
   if (importMap) {
-    if (CONFIG.BASE_URL !== "/") {
-      importMap = importMapUtils.prefixRelativePaths(importMap, CONFIG.BASE_URL)
+    if (page.baseUrl !== "/") {
+      importMap = importMapUtils.prefixRelativePaths(importMap, page.baseUrl)
     }
     const importMapJson = JSON.stringify(importMap).replaceAll("<", "\\u003c")
 
@@ -112,7 +84,7 @@ const fillScripts = async (
     </script>`
   }
 
-  if (fs.existsSync(path.join(page.layoutDir, "global.ts"))) {
+  if (page.layout.hasGlobalScript) {
     scriptsHtml += html`<script type="module" src="${layoutUrl}/global.js"></script>`
   }
 
@@ -123,7 +95,7 @@ const fillScripts = async (
   return { html: scriptsHtml }
 }
 
-const fillMetadata = async (page: Pick<CheckedPage, "metadata">): Promise<PageResult> => {
+const fillMetadata = async (page: Pick<ResolvedPage, "metadata">): Promise<PageResult> => {
   const metaTags: string[] = []
   for (const [key, value] of Object.entries(page.metadata)) {
     if (!value || !isMetadataKey(key)) continue
@@ -151,30 +123,27 @@ const fillMetadata = async (page: Pick<CheckedPage, "metadata">): Promise<PageRe
   return { html: metaTags.join("\n") }
 }
 
-const fillContent = async (
-  page: Pick<CheckedPage, "content" | "modulePath">,
-): Promise<PageResult> => {
+const fillContent = async (page: Pick<ResolvedPage, "content" | "source">): Promise<PageResult> => {
   const content = page.content
   let contentHtml: unknown
   try {
     contentHtml = content()
   } catch (err) {
     return {
-      error: `Calling content() failed: ${messages.displayPath(page.modulePath)}\n${messages.errorDetails(err)}`,
+      error: `Calling content() failed: ${page.source}\n${messages.errorDetails(err)}`,
     }
   }
   if (typeof contentHtml !== "string") {
     if (contentHtml instanceof Promise) contentHtml.catch(() => {})
     return {
-      error: `content() returned ${messages.describe(contentHtml)}, not a string: ${messages.displayPath(page.modulePath)}`,
+      error: `content() returned ${messages.describe(contentHtml)}, not a string: ${page.source}`,
     }
   }
   return { html: contentHtml }
 }
 
 export const fillPlaceholders = async (
-  layoutFile: string,
-  page: CheckedPage,
+  page: ResolvedPage,
   options: ResolvedPageOptions,
 ): Promise<PageResult> => {
   const fills: Partial<Record<string, Fill>> = {
@@ -186,7 +155,7 @@ export const fillPlaceholders = async (
     content: () => fillContent(page),
   }
 
-  let layoutHtml = layoutFile
+  let layoutHtml = page.layout.file
 
   if (options.mode !== "production") {
     const productionOnlyBlock = new RegExp(
