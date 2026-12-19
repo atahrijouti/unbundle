@@ -5,40 +5,46 @@ import { producePage } from "../page-assembly"
 import { prepareDist } from "../transpile"
 import { cantListPagesMessage, getPages, pagesFolder } from "../utils/lib"
 import { folderExists, remakeDir } from "../utils/fs"
-import { CONFIG } from "../config"
+import { loadConfig } from "../config"
 
 process.env.NODE_ENV ??= "production"
 
-const noPagesFolder = !folderExists(pagesFolder())
+const config = await loadConfig()
+
+const noPagesFolder = !folderExists(pagesFolder(config.srcFolder))
 if (noPagesFolder) {
-  console.error(cantListPagesMessage())
+  console.error(cantListPagesMessage(config.srcFolder))
   process.exit(1)
 }
 
-const pages = getPages()
+const pages = getPages(config.srcFolder)
 
 const build = async () => {
   console.log("Starting build process...")
 
-  await fs.promises.rm(CONFIG.OUT_DIR, { recursive: true, force: true })
-  await fs.promises.mkdir(CONFIG.OUT_DIR, { recursive: true })
-  await remakeDir(CONFIG.DIST_FOLDER)
+  await fs.promises.rm(config.outDir, { recursive: true, force: true })
+  await fs.promises.mkdir(config.outDir, { recursive: true })
+  await remakeDir(config.distFolder)
 
   try {
-    await prepareDist()
+    await prepareDist(config)
   } catch (err) {
     console.error("Error preparing dist:", err)
     process.exit(1)
   }
 
-  if (fs.existsSync(CONFIG.PUBLIC_FOLDER)) {
-    await fs.promises.cp(CONFIG.PUBLIC_FOLDER, CONFIG.OUT_DIR, { recursive: true })
+  if (fs.existsSync(config.publicFolder)) {
+    await fs.promises.cp(config.publicFolder, config.outDir, { recursive: true })
   }
-  await fs.promises.cp(CONFIG.DIST_FOLDER, CONFIG.OUT_DIR, { recursive: true })
+  await fs.promises.cp(config.distFolder, config.outDir, { recursive: true })
 
   const failed: string[] = []
   for (const pageName of pages) {
-    const page = await producePage(pageName, { mode: "production" })
+    const page = await producePage({
+      pageName,
+      siteConfig: config,
+      options: { mode: "production" },
+    })
     if ("error" in page) {
       console.error(`Failed: ${pageName}: ${page.error}`)
       failed.push(pageName)
@@ -48,7 +54,7 @@ const build = async () => {
     if (pageName === "home") {
       fileName = "index"
     }
-    const outputFile = `${CONFIG.OUT_DIR}/${fileName}.html`
+    const outputFile = `${config.outDir}/${fileName}.html`
     await fs.promises.writeFile(outputFile, page.html, "utf-8")
     console.log(`Generated: ${outputFile}`)
   }

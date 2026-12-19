@@ -1,6 +1,6 @@
 import fs from "node:fs"
 import path from "node:path"
-import { CONFIG } from "../config"
+import { PAGES_FOLDER_NAME } from "../config"
 import { displayPath } from "./messages"
 
 export const SERVED_MIME_TYPES: Record<string, string> = {
@@ -19,17 +19,13 @@ export const SERVED_MIME_TYPES: Record<string, string> = {
   ".webp": "image/webp",
 }
 
-export const PAGES_FOLDER_NAME = "app"
-export const LAYOUTS_FOLDER_NAME = "layouts"
+export const pagesFolder = (srcFolder: string) => path.join(srcFolder, PAGES_FOLDER_NAME)
 
-export const pagesFolder = () => path.join(CONFIG.SRC_FOLDER, PAGES_FOLDER_NAME)
+export const cantListPagesMessage = (srcFolder: string) =>
+  `Can't list pages: ${displayPath(pagesFolder(srcFolder))}`
 
-export const layoutsFolder = () => path.join(CONFIG.SRC_FOLDER, LAYOUTS_FOLDER_NAME)
-
-export const cantListPagesMessage = () => `Can't list pages: ${displayPath(pagesFolder())}`
-
-export const getPages = () => {
+export const getPages = (srcFolder: string) => {
   return fs
-    .readdirSync(pagesFolder())
-    .filter((name) => fs.statSync(path.join(pagesFolder(), name)).isDirectory())
+    .readdirSync(pagesFolder(srcFolder))
+    .filter((name) => fs.statSync(path.join(pagesFolder(srcFolder), name)).isDirectory())
 }

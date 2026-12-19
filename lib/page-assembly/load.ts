@@ -2,12 +2,12 @@ import path from "node:path"
 import fs from "node:fs"
 import { pathToFileURL } from "node:url"
 import esbuild from "esbuild"
-import { CONFIG } from "../config"
 import { isRecord } from "../utils/functions"
 import * as importMapUtils from "../utils/import-map"
-import { LAYOUTS_FOLDER_NAME, PAGES_FOLDER_NAME, layoutsFolder, pagesFolder } from "../utils/lib"
+import { LAYOUTS_FOLDER_NAME, PAGES_FOLDER_NAME, type UNBUNDLE_CONFIG } from "../config"
+import { failureMessage, typeMessage, valueMessage } from "../utils/errors"
 import * as messages from "../utils/messages"
-import type { CompiledScript, LoadedPage } from "./types"
+import type { LoadedPage } from "./types"
 
 const importModule = async (
   filePath: string,
@@ -17,9 +17,11 @@ const importModule = async (
   return import(pathToFileURL(filePath).href + cacheBuster)
 }
 
-const compileSyncScript = async (dir: string): Promise<CompiledScript | null> => {
+const compileSyncScript = async (
+  dir: string,
+): Promise<{ code: string | null } | { error: string }> => {
   const syncPath = path.join(dir, "sync.ts")
-  if (!fs.existsSync(syncPath)) return null
+  if (!fs.existsSync(syncPath)) return { code: null }
   try {
     const result = await esbuild.build({
       entryPoints: [syncPath],
@@ -34,94 +36,109 @@ const compileSyncScript = async (dir: string): Promise<CompiledScript | null> =>
     })
     return { code: result.outputFiles[0]?.text ?? "" }
   } catch (err) {
-    return { error: `Failed to compile ${messages.displayPath(syncPath)}: ${err}` }
+    return {
+      error: failureMessage("Compiling", messages.displayPath(syncPath), err),
+    }
   }
 }
 
-const readImportMap = async (): Promise<LoadedPage["importMap"]> => {
-  try {
-    return { value: await importMapUtils.read(path.join(CONFIG.SRC_FOLDER, "import-map.json")) }
-  } catch (err) {
-    return { error: (err as Error).message }
-  }
-}
-
-export const loadPage = async (pageName: string): Promise<LoadedPage | { error: string }> => {
+export const loadPage = async (
+  pageName: string,
+  siteConfig: Pick<UNBUNDLE_CONFIG, "srcFolder" | "baseUrl">,
+): Promise<LoadedPage | { error: string }> => {
   const fail = (error: string) => ({ error })
   const cacheBuster = `?t=${Date.now()}`
 
-  const siteMetadataPath = path.resolve(CONFIG.SRC_FOLDER, "metadata.ts")
-  let siteMetadata: Record<string, unknown> | null
+  const siteMetadataPath = path.resolve(siteConfig.srcFolder, "metadata.ts")
+  let siteMetadataModule: Record<string, unknown> | null
   try {
-    siteMetadata = await importModule(siteMetadataPath, cacheBuster)
+    siteMetadataModule = await importModule(siteMetadataPath, cacheBuster)
   } catch (err) {
-    return fail(`Failed to load ${messages.displayPath(siteMetadataPath)}: ${err}`)
+    return fail(failureMessage("Loading", messages.displayPath(siteMetadataPath), err))
+  }
+  if (siteMetadataModule == null) {
+    return fail(`Missing site metadata file: ${messages.displayPath(siteMetadataPath)}`)
   }
 
-  const pageDir = path.resolve(pagesFolder(), pageName)
+  const pageDir = path.resolve(siteConfig.srcFolder, PAGES_FOLDER_NAME, pageName)
   const modulePath = path.join(pageDir, "index.ts")
-  let module: Record<string, unknown> | null
+  let pageModule: Record<string, unknown> | null
   try {
-    module = await importModule(modulePath, cacheBuster)
+    pageModule = await importModule(modulePath, cacheBuster)
   } catch (err) {
-    return fail(`Failed to load ${messages.displayPath(modulePath)}: ${err}`)
+    return fail(failureMessage("Loading", messages.displayPath(modulePath), err))
   }
-  if (module == null) {
-    return fail(`Can't access module: ${messages.displayPath(modulePath)}`)
+  if (pageModule == null) {
+    return fail(`Missing page file: ${messages.displayPath(modulePath)}`)
   }
 
-  const config = module.config
-  if (config != null && !isRecord(config)) {
+  const pageConfig = pageModule.config
+  if (pageConfig != null && !isRecord(pageConfig)) {
     return fail(
-      `config export is ${messages.describe(config)}, not an object: ${messages.displayPath(modulePath)}`,
+      typeMessage("config export", pageConfig, "an object", messages.displayPath(modulePath)),
     )
   }
-  const layout = config?.layout
+  const layout = pageConfig?.layout
   if (layout != null && typeof layout !== "string") {
-    return fail(
-      `layout is ${messages.describe(layout)}, not a string: ${messages.displayPath(modulePath)}`,
-    )
+    return fail(typeMessage("config.layout", layout, "a string", messages.displayPath(modulePath)))
   }
 
   const layoutName = layout ?? "main"
-  const layoutDir = path.resolve(layoutsFolder(), layoutName)
+  if (layoutName !== path.basename(layoutName) || ["", ".", ".."].includes(layoutName)) {
+    return fail(
+      valueMessage("config.layout", layoutName, "a folder name", messages.displayPath(modulePath)),
+    )
+  }
+  const layoutDir = path.resolve(siteConfig.srcFolder, LAYOUTS_FOLDER_NAME, layoutName)
   const layoutPath = path.join(layoutDir, "layout.html")
   const layoutMetadataPath = path.join(layoutDir, "metadata.ts")
 
   if (!fs.existsSync(layoutPath)) {
-    return fail(`Can't access layout: ${messages.displayPath(layoutPath)}`)
+    return fail(`Missing layout file: ${messages.displayPath(layoutPath)}`)
   }
 
-  let layoutMetadata: Record<string, unknown> | null
+  let layoutMetadataModule: Record<string, unknown> | null
   try {
-    layoutMetadata = await importModule(layoutMetadataPath, cacheBuster)
+    layoutMetadataModule = await importModule(layoutMetadataPath, cacheBuster)
   } catch (err) {
-    return fail(`Failed to load ${messages.displayPath(layoutMetadataPath)}: ${err}`)
+    return fail(failureMessage("Loading", messages.displayPath(layoutMetadataPath), err))
+  }
+
+  const layoutSyncScript = await compileSyncScript(layoutDir)
+  if ("error" in layoutSyncScript) return layoutSyncScript
+  const pageSyncScript = await compileSyncScript(pageDir)
+  if ("error" in pageSyncScript) return pageSyncScript
+
+  let importMap: Record<string, string> | null
+  try {
+    importMap = await importMapUtils.read(path.join(siteConfig.srcFolder, "import-map.json"))
+  } catch (err) {
+    return fail((err as Error).message)
   }
 
   return {
-    module,
-    source: messages.displayPath(modulePath),
-    url: `${CONFIG.BASE_URL}${PAGES_FOLDER_NAME}/${pageName}`,
+    module: pageModule,
+    displayPath: messages.displayPath(modulePath),
+    url: `${siteConfig.baseUrl}${PAGES_FOLDER_NAME}/${pageName}`,
     hasStyles: fs.existsSync(path.join(pageDir, "styles.css")),
-    syncScript: await compileSyncScript(pageDir),
+    syncScript: pageSyncScript.code,
     layout: {
-      file: await fs.promises.readFile(layoutPath, "utf-8"),
-      source: messages.displayPath(layoutPath),
-      url: `${CONFIG.BASE_URL}${LAYOUTS_FOLDER_NAME}/${layoutName}`,
+      html: await fs.promises.readFile(layoutPath, "utf-8"),
+      displayPath: messages.displayPath(layoutPath),
+      url: `${siteConfig.baseUrl}${LAYOUTS_FOLDER_NAME}/${layoutName}`,
       metadata: {
-        value: layoutMetadata?.metadata,
-        source: messages.displayPath(layoutMetadataPath),
+        value: layoutMetadataModule?.metadata,
+        displayPath: messages.displayPath(layoutMetadataPath),
       },
       hasStyles: fs.existsSync(path.join(layoutDir, "styles.css")),
       hasGlobalScript: fs.existsSync(path.join(layoutDir, "global.ts")),
-      syncScript: await compileSyncScript(layoutDir),
+      syncScript: layoutSyncScript.code,
     },
     siteMetadata: {
-      value: siteMetadata?.metadata,
-      source: messages.displayPath(siteMetadataPath),
+      value: siteMetadataModule.metadata,
+      displayPath: messages.displayPath(siteMetadataPath),
     },
-    importMap: await readImportMap(),
-    baseUrl: CONFIG.BASE_URL,
+    importMap,
+    baseUrl: siteConfig.baseUrl,
   }
 }

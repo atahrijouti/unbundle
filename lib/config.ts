@@ -2,32 +2,31 @@ import path from "node:path"
 import fs from "node:fs"
 import { pathToFileURL } from "node:url"
 
-const SRC_FOLDER = "src"
-const OUT_DIR = "out"
-const DIST_FOLDER = "dist"
-const PUBLIC_FOLDER = "public"
+export const PAGES_FOLDER_NAME = "app"
+export const LAYOUTS_FOLDER_NAME = "layouts"
 
-export let CONFIG = {
-  BASE_URL: "/",
-  SRC_FOLDER,
-  OUT_DIR,
-  DIST_FOLDER,
-  PUBLIC_FOLDER,
-  PORT: 3000,
-  HOST: undefined as string | undefined,
+const DEFAULTS = {
+  baseUrl: "/",
+  srcFolder: "src",
+  outDir: "out",
+  distFolder: "dist",
+  publicFolder: "public",
+  port: 3000,
+  host: undefined as string | undefined,
 }
 
-export type UNBUNDLE_CONFIG = typeof CONFIG
+export type UNBUNDLE_CONFIG = typeof DEFAULTS
 
-let appConfig = {}
-
-if (fs.existsSync("./unbundle.config.js")) {
-  appConfig = (await import(pathToFileURL(path.resolve("./unbundle.config.js")).href)).default
-}
-
-if (appConfig != null && typeof appConfig === "object") {
-  CONFIG = { ...CONFIG, ...appConfig }
-  if (!CONFIG.BASE_URL?.endsWith("/")) {
-    CONFIG.BASE_URL += "/"
+export const loadConfig = async (): Promise<UNBUNDLE_CONFIG> => {
+  let appConfig = {}
+  if (fs.existsSync("./unbundle.config.js")) {
+    appConfig = (await import(pathToFileURL(path.resolve("./unbundle.config.js")).href)).default
   }
+  if (appConfig == null || typeof appConfig !== "object") return { ...DEFAULTS }
+
+  const config = { ...DEFAULTS, ...appConfig }
+  if (!config.baseUrl?.endsWith("/")) {
+    config.baseUrl += "/"
+  }
+  return config
 }
