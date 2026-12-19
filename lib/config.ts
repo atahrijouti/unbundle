@@ -2,12 +2,15 @@ import path from "node:path"
 import fs from "node:fs"
 import { pathToFileURL } from "node:url"
 
+export const PAGES_FOLDER_NAME = "app"
+export const LAYOUTS_FOLDER_NAME = "layouts"
+
 const SRC_FOLDER = "src"
 const OUT_DIR = "out"
 const DIST_FOLDER = "dist"
 const PUBLIC_FOLDER = "public"
 
-export let CONFIG = {
+const DEFAULTS = {
   BASE_URL: "/",
   SRC_FOLDER,
   OUT_DIR,
@@ -17,17 +20,18 @@ export let CONFIG = {
   HOST: undefined as string | undefined,
 }
 
-export type UNBUNDLE_CONFIG = typeof CONFIG
+export type UNBUNDLE_CONFIG = typeof DEFAULTS
 
-let appConfig = {}
-
-if (fs.existsSync("./unbundle.config.js")) {
-  appConfig = (await import(pathToFileURL(path.resolve("./unbundle.config.js")).href)).default
-}
-
-if (appConfig != null && typeof appConfig === "object") {
-  CONFIG = { ...CONFIG, ...appConfig }
-  if (!CONFIG.BASE_URL?.endsWith("/")) {
-    CONFIG.BASE_URL += "/"
+export const loadConfig = async (): Promise<UNBUNDLE_CONFIG> => {
+  let appConfig = {}
+  if (fs.existsSync("./unbundle.config.js")) {
+    appConfig = (await import(pathToFileURL(path.resolve("./unbundle.config.js")).href)).default
   }
+  if (appConfig == null || typeof appConfig !== "object") return { ...DEFAULTS }
+
+  const config = { ...DEFAULTS, ...appConfig }
+  if (!config.BASE_URL?.endsWith("/")) {
+    config.BASE_URL += "/"
+  }
+  return config
 }

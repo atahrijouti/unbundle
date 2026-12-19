@@ -11,9 +11,11 @@ import type {
   PageResult,
   ResolvedPage,
   ResolvedPageOptions,
+  Site,
 } from "./types"
 
-export type { PageOptions, PageResult }
+export type { PageOptions, PageResult, Site }
+export { loadPage }
 
 const MODES: ReadonlySet<Mode> = new Set(["development", "production"])
 
@@ -33,10 +35,14 @@ const resolveOptions = (options: PageOptions): ResolvedPageOptions | { error: st
   }
 }
 
-export const producePage = async (pageName: string, options: PageOptions): Promise<PageResult> => {
+export const producePage = async (
+  pageName: string,
+  site: Site,
+  options: PageOptions,
+): Promise<PageResult> => {
   let loaded: LoadedPage | { error: string }
   try {
-    loaded = await loadPage(pageName)
+    loaded = await loadPage(pageName, site)
   } catch (err) {
     return { error: `Unexpected error while loading the page: ${messages.errorDetails(err)}` }
   }
@@ -44,7 +50,10 @@ export const producePage = async (pageName: string, options: PageOptions): Promi
   return assemblePage(loaded, options)
 }
 
-const assemblePage = async (loaded: LoadedPage, options: PageOptions): Promise<PageResult> => {
+export const assemblePage = async (
+  loaded: LoadedPage,
+  options: PageOptions,
+): Promise<PageResult> => {
   const resolvedOptions = resolveOptions(options)
   if ("error" in resolvedOptions) return resolvedOptions
   const page = resolvePage(loaded)

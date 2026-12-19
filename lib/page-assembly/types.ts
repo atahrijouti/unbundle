@@ -2,6 +2,8 @@ import type { Metadata } from "../types"
 
 export type PageResult = { html: string } | { error: string }
 
+export type Site = { srcFolder: string; baseUrl: string }
+
 export type Mode = "development" | "production"
 
 export type PageOptions = {

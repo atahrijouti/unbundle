@@ -13,14 +13,18 @@ import { debounce } from "../utils/functions"
 import { copyKeepingStructure, folderExists, remakeDir } from "../utils/fs"
 import { escapeHtml } from "../utils/html"
 import * as messages from "../utils/messages"
-import { CONFIG } from "../config"
+import { loadConfig } from "../config"
 import { version } from "../../package.json"
 
 console.log(`unbundle v${version}`)
 
 process.env.NODE_ENV ??= "development"
 
+const config = await loadConfig()
+
 const IGNORED_EXTENSIONS = new Set([".bck"])
+
+const site = { srcFolder: config.SRC_FOLDER, baseUrl: config.BASE_URL }
 
 const LIVE_RELOAD_SCRIPT = `<script>
   {
@@ -56,10 +60,10 @@ const reloadDevEnvironment = debounce(() => {
   })
 }, 750)
 
-await remakeDir(CONFIG.DIST_FOLDER)
+await remakeDir(config.DIST_FOLDER)
 
 try {
-  await prepareDist()
+  await prepareDist(config)
 } catch (err) {
   console.error("Error preparing dist:", err)
 }
@@ -80,13 +84,13 @@ const flushChanges = debounce(async () => {
 
     const tasks: Promise<unknown>[] = []
     if (copyNodeModules) {
-      tasks.push(copyNodeModulesDependencies())
+      tasks.push(copyNodeModulesDependencies(config))
     }
     if (tsFiles.length > 0) {
-      tasks.push(transpileTsFiles(tsFiles))
+      tasks.push(transpileTsFiles(tsFiles, config))
     }
     tasks.push(
-      ...otherFiles.map((f) => copyKeepingStructure(f, CONFIG.SRC_FOLDER, CONFIG.DIST_FOLDER)),
+      ...otherFiles.map((f) => copyKeepingStructure(f, config.SRC_FOLDER, config.DIST_FOLDER)),
     )
 
     const results = await Promise.allSettled(tasks)
@@ -99,12 +103,12 @@ const flushChanges = debounce(async () => {
   reloadDevEnvironment()
 }, 50)
 
-const watcher = fs.watch(CONFIG.SRC_FOLDER, { recursive: true, persistent: true })
+const watcher = fs.watch(config.SRC_FOLDER, { recursive: true, persistent: true })
 watcher.on("change", (_, filename) => {
   if (!filename || typeof filename !== "string") return
   if (IGNORED_EXTENSIONS.has(path.extname(filename))) return
 
-  const fullPath = path.join(CONFIG.SRC_FOLDER, filename)
+  const fullPath = path.join(config.SRC_FOLDER, filename)
   if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isFile()) return
 
   if (filename === "import-map.json") {
@@ -145,20 +149,20 @@ const answerRequest = async (req: IncomingMessage, res: ServerResponse) => {
     pageName = "home"
   }
 
-  const noPagesFolder = !folderExists(pagesFolder())
+  const noPagesFolder = !folderExists(pagesFolder(config.SRC_FOLDER))
   if (noPagesFolder) {
-    const message = cantListPagesMessage()
+    const message = cantListPagesMessage(config.SRC_FOLDER)
     console.error(message)
     res.writeHead(500, { "Content-Type": "text/html" })
     res.end(errorPageHtml(pageName, message))
     return
   }
 
-  const pages = new Set(getPages())
+  const pages = new Set(getPages(config.SRC_FOLDER))
 
   if (pages.has(pageName)) {
     console.log(`Route :\t ${pageName} - ${Date.now()}`)
-    const page = await producePage(pageName, {
+    const page = await producePage(pageName, site, {
       mode: "development",
       append: { scripts: LIVE_RELOAD_SCRIPT },
     })
@@ -173,14 +177,14 @@ const answerRequest = async (req: IncomingMessage, res: ServerResponse) => {
     return
   }
 
-  const distFile = await serveStaticFile(`${CONFIG.DIST_FOLDER}${url.pathname}`)
+  const distFile = await serveStaticFile(`${config.DIST_FOLDER}${url.pathname}`)
   if (distFile) {
     res.writeHead(200, { "Content-Type": distFile.contentType })
     res.end(distFile.body)
     return
   }
 
-  const publicFile = await serveStaticFile(`${CONFIG.PUBLIC_FOLDER}${url.pathname}`)
+  const publicFile = await serveStaticFile(`${config.PUBLIC_FOLDER}${url.pathname}`)
   if (publicFile) {
     res.writeHead(200, { "Content-Type": publicFile.contentType })
     res.end(publicFile.body)
@@ -218,11 +222,11 @@ const listen = (port: number): Promise<AddressInfo> => {
     }
     server.once("error", onError)
     server.once("listening", onListening)
-    server.listen(port, CONFIG.HOST)
+    server.listen(port, config.HOST)
   })
 }
 
-const { port } = await listen(CONFIG.PORT)
+const { port } = await listen(config.PORT)
 
 // Attached once listening: the socket server rethrows the server's errors, ports already in use included
 const wss = new WebSocketServer({ server })
@@ -233,7 +237,7 @@ wss.on("connection", (ws) => {
   })
 })
 
-let host = CONFIG.HOST ?? "localhost"
+let host = config.HOST ?? "localhost"
 if (host.includes(":")) {
   host = `[${host}]`
 }
