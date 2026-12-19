@@ -2,7 +2,6 @@ import type { Metadata } from "../types"
 import { html } from "../client/tags"
 import * as importMapUtils from "../utils/import-map"
 import { escapeHtml } from "../utils/html"
-import { failureMessage } from "../utils/errors"
 import * as messages from "../utils/messages"
 import type { PageResult, ResolvedPage, ResolvedOptions } from "./types"
 
@@ -131,7 +130,7 @@ const fillContent = async (
     contentHtml = content()
   } catch (err) {
     return {
-      error: failureMessage("Calling content()", page.displayPath, err),
+      error: messages.failureMessage("Calling content()", page.displayPath, err),
     }
   }
   if (typeof contentHtml !== "string") {

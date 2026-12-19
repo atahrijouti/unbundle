@@ -5,7 +5,6 @@ import esbuild from "esbuild"
 import { isRecord } from "../utils/functions"
 import * as importMapUtils from "../utils/import-map"
 import { LAYOUTS_FOLDER_NAME, PAGES_FOLDER_NAME, type UNBUNDLE_CONFIG } from "../config"
-import { failureMessage, typeMessage, valueMessage } from "../utils/errors"
 import * as messages from "../utils/messages"
 import type { LoadedPage } from "./types"
 
@@ -37,7 +36,7 @@ const compileSyncScript = async (
     return { code: result.outputFiles[0]?.text ?? "" }
   } catch (err) {
     return {
-      error: failureMessage("Compiling", messages.displayPath(syncPath), err),
+      error: messages.failureMessage("Compiling", messages.displayPath(syncPath), err),
     }
   }
 }
@@ -54,7 +53,7 @@ export const loadPage = async (
   try {
     siteMetadataModule = await importModule(siteMetadataPath, cacheBuster)
   } catch (err) {
-    return fail(failureMessage("Loading", messages.displayPath(siteMetadataPath), err))
+    return fail(messages.failureMessage("Loading", messages.displayPath(siteMetadataPath), err))
   }
   if (siteMetadataModule == null) {
     return fail(`Missing site metadata file: ${messages.displayPath(siteMetadataPath)}`)
@@ -66,7 +65,7 @@ export const loadPage = async (
   try {
     pageModule = await importModule(modulePath, cacheBuster)
   } catch (err) {
-    return fail(failureMessage("Loading", messages.displayPath(modulePath), err))
+    return fail(messages.failureMessage("Loading", messages.displayPath(modulePath), err))
   }
   if (pageModule == null) {
     return fail(`Missing page file: ${messages.displayPath(modulePath)}`)
@@ -75,18 +74,20 @@ export const loadPage = async (
   const pageConfig = pageModule.config
   if (pageConfig != null && !isRecord(pageConfig)) {
     return fail(
-      typeMessage("config export", pageConfig, "an object", messages.displayPath(modulePath)),
+      `config export is ${messages.describe(pageConfig)}, not an object: ${messages.displayPath(modulePath)}`,
     )
   }
   const layout = pageConfig?.layout
   if (layout != null && typeof layout !== "string") {
-    return fail(typeMessage("config.layout", layout, "a string", messages.displayPath(modulePath)))
+    return fail(
+      `config.layout is ${messages.describe(layout)}, not a string: ${messages.displayPath(modulePath)}`,
+    )
   }
 
   const layoutName = layout ?? "main"
   if (layoutName !== path.basename(layoutName) || ["", ".", ".."].includes(layoutName)) {
     return fail(
-      valueMessage("config.layout", layoutName, "a folder name", messages.displayPath(modulePath)),
+      `config.layout is "${layoutName}", not a folder name: ${messages.displayPath(modulePath)}`,
     )
   }
   const layoutDir = path.resolve(siteConfig.srcFolder, LAYOUTS_FOLDER_NAME, layoutName)
@@ -101,7 +102,7 @@ export const loadPage = async (
   try {
     layoutMetadataModule = await importModule(layoutMetadataPath, cacheBuster)
   } catch (err) {
-    return fail(failureMessage("Loading", messages.displayPath(layoutMetadataPath), err))
+    return fail(messages.failureMessage("Loading", messages.displayPath(layoutMetadataPath), err))
   }
 
   const layoutSyncScript = await compileSyncScript(layoutDir)

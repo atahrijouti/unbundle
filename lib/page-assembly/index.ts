@@ -1,7 +1,7 @@
 import prettier from "prettier"
 import type { UNBUNDLE_CONFIG } from "../config"
 import { isRecord } from "../utils/functions"
-import { failureMessage, typeMessage, valueMessage } from "../utils/errors"
+import * as messages from "../utils/messages"
 import { loadPage } from "./load"
 import { mergeMetadata } from "./metadata"
 import { fillPlaceholders } from "./placeholders"
@@ -18,11 +18,9 @@ const DEFAULTS = {
 
 const resolveOptions = (options: Options): ResolvedOptions | { error: string } => {
   if (!MODES.has(options.mode)) {
-    const expected = `one of: ${[...MODES].join(", ")}`
-    if (typeof options.mode === "string") {
-      return { error: valueMessage("mode", options.mode, expected) }
-    }
-    return { error: typeMessage("mode", options.mode, expected) }
+    let shownMode = messages.describe(options.mode)
+    if (typeof options.mode === "string") shownMode = `"${options.mode}"`
+    return { error: `mode is ${shownMode}, not one of: ${[...MODES].join(", ")}` }
   }
   return {
     mode: options.mode,
@@ -46,7 +44,7 @@ export const producePage = async ({
   try {
     loadedPage = await loadPage(pageName, siteConfig)
   } catch (err) {
-    return { error: failureMessage("Loading the page", pageName, err) }
+    return { error: messages.failureMessage("Loading the page", pageName, err) }
   }
   if ("error" in loadedPage) return loadedPage
   return assemblePage(loadedPage, resolvedOptions)
@@ -65,14 +63,14 @@ export const assemblePage = async (
     if ("error" in filledPage) return filledPage
     html = filledPage.html
   } catch (err) {
-    return { error: failureMessage("Assembling the page", loadedPage.displayPath, err) }
+    return { error: messages.failureMessage("Assembling the page", loadedPage.displayPath, err) }
   }
 
   try {
     return { html: await prettier.format(html, { parser: "html" }) }
   } catch (err) {
     return {
-      error: failureMessage(
+      error: messages.failureMessage(
         "Formatting the HTML with Prettier",
         resolvedPage.layout.displayPath,
         err,
@@ -90,7 +88,7 @@ const resolvePage = (loadedPage: LoadedPage): ResolvedPage | { error: string } =
   }
   if (!isRecord(siteMetadata.value)) {
     return fail(
-      typeMessage("metadata export", siteMetadata.value, "an object", siteMetadata.displayPath),
+      `metadata export is ${messages.describe(siteMetadata.value)}, not an object: ${siteMetadata.displayPath}`,
     )
   }
 
@@ -99,20 +97,19 @@ const resolvePage = (loadedPage: LoadedPage): ResolvedPage | { error: string } =
     return fail(`Missing content export: ${loadedPage.displayPath}`)
   }
   if (typeof content !== "function") {
-    return fail(typeMessage("content export", content, "a function", loadedPage.displayPath))
+    return fail(
+      `content export is ${messages.describe(content)}, not a function: ${loadedPage.displayPath}`,
+    )
   }
   if (pageMetadata != null && !isRecord(pageMetadata)) {
-    return fail(typeMessage("metadata export", pageMetadata, "an object", loadedPage.displayPath))
+    return fail(
+      `metadata export is ${messages.describe(pageMetadata)}, not an object: ${loadedPage.displayPath}`,
+    )
   }
 
   if (layout.metadata.value != null && !isRecord(layout.metadata.value)) {
     return fail(
-      typeMessage(
-        "metadata export",
-        layout.metadata.value,
-        "an object",
-        layout.metadata.displayPath,
-      ),
+      `metadata export is ${messages.describe(layout.metadata.value)}, not an object: ${layout.metadata.displayPath}`,
     )
   }
 

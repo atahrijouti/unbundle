@@ -12,7 +12,7 @@ import { cantListPagesMessage, getPages, pagesFolder, SERVED_MIME_TYPES } from "
 import { debounce } from "../utils/functions"
 import { copyKeepingStructure, folderExists, remakeDir } from "../utils/fs"
 import { escapeHtml } from "../utils/html"
-import { failureMessage } from "../utils/errors"
+import { failureMessage } from "../utils/messages"
 import { loadConfig } from "../config"
 import { version } from "../../package.json"
 
