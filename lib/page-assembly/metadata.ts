@@ -18,17 +18,10 @@ export const mergeMetadata = (
     }
   }
 
-  const title = merged.title
-  if (title !== undefined && typeof title !== "string") {
-    return { error: `title is ${messages.describe(title)}, not a string: ${sources.title}` }
-  }
   for (const key of METADATA_KEYS) {
-    if (key === "title") continue
     const value = merged[key]
-    if (value && typeof value !== "string") {
-      return {
-        error: `"${key}" is ${messages.describe(value)}, not a string: ${sources[key]}`,
-      }
+    if (value !== undefined && typeof value !== "string") {
+      return { error: `${key} is ${messages.describe(value)}, not a string: ${sources[key]}` }
     }
   }
 

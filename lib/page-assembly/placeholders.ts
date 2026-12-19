@@ -96,7 +96,7 @@ const fillScripts = async (
 const fillMetadata = async (page: Pick<ResolvedPage, "metadata">): Promise<PageResult> => {
   const metaTags: string[] = []
   for (const [key, value] of Object.entries(page.metadata)) {
-    if (!value || !isMetadataKey(key)) continue
+    if (value === undefined || !isMetadataKey(key)) continue
 
     switch (key) {
       case "title":
