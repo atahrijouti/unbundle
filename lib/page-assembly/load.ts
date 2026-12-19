@@ -47,32 +47,32 @@ export const loadPage = async (
   const cacheBuster = `?t=${Date.now()}`
 
   const siteMetadataPath = path.resolve(siteConfig.srcFolder, "metadata.ts")
-  let siteMetadata: Record<string, unknown> | null
+  let siteMetadataModule: Record<string, unknown> | null
   try {
-    siteMetadata = await importModule(siteMetadataPath, cacheBuster)
+    siteMetadataModule = await importModule(siteMetadataPath, cacheBuster)
   } catch (err) {
     return fail(`Failed to load ${messages.displayPath(siteMetadataPath)}: ${err}`)
   }
 
   const pageDir = path.resolve(siteConfig.srcFolder, PAGES_FOLDER_NAME, pageName)
   const modulePath = path.join(pageDir, "index.ts")
-  let module: Record<string, unknown> | null
+  let pageModule: Record<string, unknown> | null
   try {
-    module = await importModule(modulePath, cacheBuster)
+    pageModule = await importModule(modulePath, cacheBuster)
   } catch (err) {
     return fail(`Failed to load ${messages.displayPath(modulePath)}: ${err}`)
   }
-  if (module == null) {
+  if (pageModule == null) {
     return fail(`Can't access module: ${messages.displayPath(modulePath)}`)
   }
 
-  const config = module.config
-  if (config != null && !isRecord(config)) {
+  const pageConfig = pageModule.config
+  if (pageConfig != null && !isRecord(pageConfig)) {
     return fail(
-      `config export is ${messages.describe(config)}, not an object: ${messages.displayPath(modulePath)}`,
+      `config export is ${messages.describe(pageConfig)}, not an object: ${messages.displayPath(modulePath)}`,
     )
   }
-  const layout = config?.layout
+  const layout = pageConfig?.layout
   if (layout != null && typeof layout !== "string") {
     return fail(
       `layout is ${messages.describe(layout)}, not a string: ${messages.displayPath(modulePath)}`,
@@ -91,9 +91,9 @@ export const loadPage = async (
     return fail(`Can't access layout: ${messages.displayPath(layoutPath)}`)
   }
 
-  let layoutMetadata: Record<string, unknown> | null
+  let layoutMetadataModule: Record<string, unknown> | null
   try {
-    layoutMetadata = await importModule(layoutMetadataPath, cacheBuster)
+    layoutMetadataModule = await importModule(layoutMetadataPath, cacheBuster)
   } catch (err) {
     return fail(`Failed to load ${messages.displayPath(layoutMetadataPath)}: ${err}`)
   }
@@ -111,26 +111,26 @@ export const loadPage = async (
   }
 
   return {
-    module,
-    source: messages.displayPath(modulePath),
+    module: pageModule,
+    displayPath: messages.displayPath(modulePath),
     url: `${siteConfig.baseUrl}${PAGES_FOLDER_NAME}/${pageName}`,
     hasStyles: fs.existsSync(path.join(pageDir, "styles.css")),
     syncScript: pageSyncScript.code,
     layout: {
-      file: await fs.promises.readFile(layoutPath, "utf-8"),
-      source: messages.displayPath(layoutPath),
+      html: await fs.promises.readFile(layoutPath, "utf-8"),
+      displayPath: messages.displayPath(layoutPath),
       url: `${siteConfig.baseUrl}${LAYOUTS_FOLDER_NAME}/${layoutName}`,
       metadata: {
-        value: layoutMetadata?.metadata,
-        source: messages.displayPath(layoutMetadataPath),
+        value: layoutMetadataModule?.metadata,
+        displayPath: messages.displayPath(layoutMetadataPath),
       },
       hasStyles: fs.existsSync(path.join(layoutDir, "styles.css")),
       hasGlobalScript: fs.existsSync(path.join(layoutDir, "global.ts")),
       syncScript: layoutSyncScript.code,
     },
     siteMetadata: {
-      value: siteMetadata?.metadata,
-      source: messages.displayPath(siteMetadataPath),
+      value: siteMetadataModule?.metadata,
+      displayPath: messages.displayPath(siteMetadataPath),
     },
     importMap,
     baseUrl: siteConfig.baseUrl,

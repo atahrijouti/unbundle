@@ -70,7 +70,7 @@ export const assemblePage = async (
     return { html: await prettier.format(html, { parser: "html" }) }
   } catch (err) {
     return {
-      error: `Formatting the HTML with Prettier failed: ${resolvedPage.layout.source}\n${messages.errorDetails(err)}`,
+      error: `Formatting the HTML with Prettier failed: ${resolvedPage.layout.displayPath}\n${messages.errorDetails(err)}`,
     }
   }
 }
@@ -80,52 +80,52 @@ const resolvePage = (loadedPage: LoadedPage): ResolvedPage | { error: string } =
   const { siteMetadata, layout } = loadedPage
 
   if (siteMetadata.value == null) {
-    return fail(`Missing metadata export: ${siteMetadata.source}`)
+    return fail(`Missing metadata export: ${siteMetadata.displayPath}`)
   }
   if (!isRecord(siteMetadata.value)) {
     return fail(
-      `metadata export is ${messages.describe(siteMetadata.value)}, not an object: ${siteMetadata.source}`,
+      `metadata export is ${messages.describe(siteMetadata.value)}, not an object: ${siteMetadata.displayPath}`,
     )
   }
 
   const { content, metadata: pageMetadata } = loadedPage.module
   if (content == null) {
-    return fail(`Missing content export: ${loadedPage.source}`)
+    return fail(`Missing content export: ${loadedPage.displayPath}`)
   }
   if (typeof content !== "function") {
     return fail(
-      `content export is ${messages.describe(content)}, not a function: ${loadedPage.source}`,
+      `content export is ${messages.describe(content)}, not a function: ${loadedPage.displayPath}`,
     )
   }
   if (pageMetadata != null && !isRecord(pageMetadata)) {
     return fail(
-      `metadata export is ${messages.describe(pageMetadata)}, not an object: ${loadedPage.source}`,
+      `metadata export is ${messages.describe(pageMetadata)}, not an object: ${loadedPage.displayPath}`,
     )
   }
 
   if (layout.metadata.value != null && !isRecord(layout.metadata.value)) {
     return fail(
-      `metadata export is ${messages.describe(layout.metadata.value)}, not an object: ${layout.metadata.source}`,
+      `metadata export is ${messages.describe(layout.metadata.value)}, not an object: ${layout.metadata.displayPath}`,
     )
   }
 
-  const merged = mergeMetadata([
-    { metadata: siteMetadata.value, source: siteMetadata.source },
-    { metadata: layout.metadata.value, source: layout.metadata.source },
-    { metadata: pageMetadata, source: loadedPage.source },
+  const mergedMetadata = mergeMetadata([
+    { metadata: siteMetadata.value, displayPath: siteMetadata.displayPath },
+    { metadata: layout.metadata.value, displayPath: layout.metadata.displayPath },
+    { metadata: pageMetadata, displayPath: loadedPage.displayPath },
   ])
-  if ("error" in merged) return merged
+  if ("error" in mergedMetadata) return mergedMetadata
 
   return {
-    metadata: merged.metadata,
+    metadata: mergedMetadata.metadata,
     content: content as () => unknown,
-    source: loadedPage.source,
+    displayPath: loadedPage.displayPath,
     url: loadedPage.url,
     hasStyles: loadedPage.hasStyles,
     syncScript: loadedPage.syncScript,
     layout: {
-      file: layout.file,
-      source: layout.source,
+      html: layout.html,
+      displayPath: layout.displayPath,
       url: layout.url,
       hasStyles: layout.hasStyles,
       hasGlobalScript: layout.hasGlobalScript,

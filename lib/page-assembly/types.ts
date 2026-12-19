@@ -16,20 +16,20 @@ export type ResolvedOptions = {
 
 export type LoadedPage = {
   module: Record<string, unknown>
-  source: string
+  displayPath: string
   url: string
   hasStyles: boolean
   syncScript: string | null
   layout: {
-    file: string
-    source: string
+    html: string
+    displayPath: string
     url: string
-    metadata: { value: unknown; source: string }
+    metadata: { value: unknown; displayPath: string }
     hasStyles: boolean
     hasGlobalScript: boolean
     syncScript: string | null
   }
-  siteMetadata: { value: unknown; source: string }
+  siteMetadata: { value: unknown; displayPath: string }
   importMap: Record<string, string> | null
   baseUrl: string
 }
@@ -37,7 +37,7 @@ export type LoadedPage = {
 export type ResolvedPage = {
   metadata: Partial<Metadata>
   content: () => unknown
-  source: string
+  displayPath: string
   url: string
   hasStyles: boolean
   syncScript: string | null

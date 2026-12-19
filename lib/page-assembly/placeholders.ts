@@ -121,20 +121,22 @@ const fillMetadata = async (page: Pick<ResolvedPage, "metadata">): Promise<PageR
   return { html: metaTags.join("\n") }
 }
 
-const fillContent = async (page: Pick<ResolvedPage, "content" | "source">): Promise<PageResult> => {
+const fillContent = async (
+  page: Pick<ResolvedPage, "content" | "displayPath">,
+): Promise<PageResult> => {
   const content = page.content
   let contentHtml: unknown
   try {
     contentHtml = content()
   } catch (err) {
     return {
-      error: `Calling content() failed: ${page.source}\n${messages.errorDetails(err)}`,
+      error: `Calling content() failed: ${page.displayPath}\n${messages.errorDetails(err)}`,
     }
   }
   if (typeof contentHtml !== "string") {
     if (contentHtml instanceof Promise) contentHtml.catch(() => {})
     return {
-      error: `content() returned ${messages.describe(contentHtml)}, not a string: ${page.source}`,
+      error: `content() returned ${messages.describe(contentHtml)}, not a string: ${page.displayPath}`,
     }
   }
   return { html: contentHtml }
@@ -153,7 +155,7 @@ export const fillPlaceholders = async (
     content: () => fillContent(page),
   }
 
-  let layoutHtml = page.layout.file
+  let layoutHtml = page.layout.html
 
   if (options.mode !== "production") {
     const productionOnlyBlock = new RegExp(
@@ -169,17 +171,17 @@ export const fillPlaceholders = async (
   }
   const knownTag = new RegExp([...nameOfTag.keys()].map(RegExp.escape).join("|"), "g")
 
-  const filled = new Map<string, string>()
+  const htmlByName = new Map<string, string>()
   for (const [tag] of layoutHtml.matchAll(knownTag)) {
     const name = nameOfTag.get(tag) ?? ""
     const fill = fills[name]
-    if (!fill || filled.has(name)) continue
-    const result = await fill()
-    if ("error" in result) return result
-    filled.set(name, result.html)
+    if (!fill || htmlByName.has(name)) continue
+    const placeholderHtml = await fill()
+    if ("error" in placeholderHtml) return placeholderHtml
+    htmlByName.set(name, placeholderHtml.html)
   }
 
   return {
-    html: layoutHtml.replace(knownTag, (tag) => filled.get(nameOfTag.get(tag) ?? "") ?? ""),
+    html: layoutHtml.replace(knownTag, (tag) => htmlByName.get(nameOfTag.get(tag) ?? "") ?? ""),
   }
 }
