@@ -1,5 +1,6 @@
 import fs from "node:fs"
 import { isRecord } from "./functions"
+import { failureMessage } from "./errors"
 import * as messages from "./messages"
 
 export const read = async (filePath: string): Promise<Record<string, string> | null> => {
@@ -10,14 +11,14 @@ export const read = async (filePath: string): Promise<Record<string, string> | n
   try {
     text = await fs.promises.readFile(filePath, "utf-8")
   } catch (err) {
-    throw new Error(`Failed to load ${displayPath}: ${err}`, { cause: err })
+    throw new Error(failureMessage("Loading", displayPath, err), { cause: err })
   }
 
   let importMap: unknown
   try {
     importMap = JSON.parse(text)
   } catch (err) {
-    throw new Error(`Import map isn't valid JSON: ${displayPath}: ${(err as Error).message}`, {
+    throw new Error(failureMessage("Parsing JSON", displayPath, err), {
       cause: err,
     })
   }

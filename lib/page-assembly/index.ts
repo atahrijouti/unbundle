@@ -1,6 +1,7 @@
 import prettier from "prettier"
 import type { UNBUNDLE_CONFIG } from "../config"
 import { isRecord } from "../utils/functions"
+import { failureMessage } from "../utils/errors"
 import * as messages from "../utils/messages"
 import { loadPage } from "./load"
 import { mergeMetadata } from "./metadata"
@@ -44,7 +45,7 @@ export const producePage = async ({
   try {
     loadedPage = await loadPage(pageName, siteConfig)
   } catch (err) {
-    return { error: `Unexpected error while loading the page: ${messages.errorDetails(err)}` }
+    return { error: failureMessage("Loading the page", pageName, err) }
   }
   if ("error" in loadedPage) return loadedPage
   return assemblePage(loadedPage, resolvedOptions)
@@ -63,14 +64,18 @@ export const assemblePage = async (
     if ("error" in filledPage) return filledPage
     html = filledPage.html
   } catch (err) {
-    return { error: `Unexpected error while assembling the page: ${messages.errorDetails(err)}` }
+    return { error: failureMessage("Assembling the page", loadedPage.displayPath, err) }
   }
 
   try {
     return { html: await prettier.format(html, { parser: "html" }) }
   } catch (err) {
     return {
-      error: `Formatting the HTML with Prettier failed: ${resolvedPage.layout.displayPath}\n${messages.errorDetails(err)}`,
+      error: failureMessage(
+        "Formatting the HTML with Prettier",
+        resolvedPage.layout.displayPath,
+        err,
+      ),
     }
   }
 }

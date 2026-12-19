@@ -12,7 +12,7 @@ import { cantListPagesMessage, getPages, pagesFolder, SERVED_MIME_TYPES } from "
 import { debounce } from "../utils/functions"
 import { copyKeepingStructure, folderExists, remakeDir } from "../utils/fs"
 import { escapeHtml } from "../utils/html"
-import * as messages from "../utils/messages"
+import { failureMessage } from "../utils/errors"
 import { loadConfig } from "../config"
 import { version } from "../../package.json"
 
@@ -198,7 +198,7 @@ const server = createServer(async (req, res) => {
   try {
     await answerRequest(req, res)
   } catch (err) {
-    const message = `Unexpected error while answering the request: ${messages.errorDetails(err)}`
+    const message = failureMessage("Answering the request", req.url ?? "/", err)
     console.error(message)
     res.writeHead(500, { "Content-Type": "text/html" })
     res.end(errorPageHtml(req.url ?? "/", message))

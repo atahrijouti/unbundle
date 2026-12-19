@@ -5,6 +5,7 @@ import esbuild from "esbuild"
 import { isRecord } from "../utils/functions"
 import * as importMapUtils from "../utils/import-map"
 import { LAYOUTS_FOLDER_NAME, PAGES_FOLDER_NAME, type UNBUNDLE_CONFIG } from "../config"
+import { failureMessage } from "../utils/errors"
 import * as messages from "../utils/messages"
 import type { LoadedPage } from "./types"
 
@@ -35,7 +36,9 @@ const compileSyncScript = async (
     })
     return { code: result.outputFiles[0]?.text ?? "" }
   } catch (err) {
-    return { error: `Failed to compile ${messages.displayPath(syncPath)}: ${err}` }
+    return {
+      error: failureMessage("Compiling", messages.displayPath(syncPath), err),
+    }
   }
 }
 
@@ -51,7 +54,7 @@ export const loadPage = async (
   try {
     siteMetadataModule = await importModule(siteMetadataPath, cacheBuster)
   } catch (err) {
-    return fail(`Failed to load ${messages.displayPath(siteMetadataPath)}: ${err}`)
+    return fail(failureMessage("Loading", messages.displayPath(siteMetadataPath), err))
   }
   if (siteMetadataModule == null) {
     return fail(`Missing site metadata file: ${messages.displayPath(siteMetadataPath)}`)
@@ -63,7 +66,7 @@ export const loadPage = async (
   try {
     pageModule = await importModule(modulePath, cacheBuster)
   } catch (err) {
-    return fail(`Failed to load ${messages.displayPath(modulePath)}: ${err}`)
+    return fail(failureMessage("Loading", messages.displayPath(modulePath), err))
   }
   if (pageModule == null) {
     return fail(`Missing page file: ${messages.displayPath(modulePath)}`)
@@ -100,7 +103,7 @@ export const loadPage = async (
   try {
     layoutMetadataModule = await importModule(layoutMetadataPath, cacheBuster)
   } catch (err) {
-    return fail(`Failed to load ${messages.displayPath(layoutMetadataPath)}: ${err}`)
+    return fail(failureMessage("Loading", messages.displayPath(layoutMetadataPath), err))
   }
 
   const layoutSyncScript = await compileSyncScript(layoutDir)
