@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import fs from "node:fs"
-import { producePage } from "../page-assembly"
+import { assemblePage } from "../page-assembly"
 import { prepareDist } from "../transpile"
 import { cantListPagesMessage, getPages, pagesFolder } from "../utils/lib"
 import { folderExists, remakeDir } from "../utils/fs"
@@ -38,7 +38,7 @@ const build = async () => {
 
   const failed: string[] = []
   for (const pageName of pages) {
-    const page = await producePage(pageName, { mode: "production" })
+    const page = await assemblePage(pageName, { mode: "production" })
     if ("error" in page) {
       console.error(`Failed: ${pageName}: ${page.error}`)
       failed.push(pageName)

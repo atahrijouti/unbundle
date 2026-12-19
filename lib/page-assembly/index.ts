@@ -18,50 +18,58 @@ const PAGE_OPTION_DEFAULTS = {
   append: { scripts: "" },
 }
 
-const withDefaults = (options: PageOptions): ResolvedPageOptions => ({
-  mode: options.mode,
-  append: { scripts: options.append?.scripts ?? PAGE_OPTION_DEFAULTS.append.scripts },
-})
+const resolveOptions = (options: PageOptions): ResolvedPageOptions | { error: string } => {
+  if (!MODES.has(options.mode)) {
+    let shownMode = messages.describe(options.mode)
+    if (typeof options.mode === "string") shownMode = `"${options.mode}"`
+    return { error: `mode is ${shownMode}, not one of: ${[...MODES].join(", ")}` }
+  }
+  return {
+    mode: options.mode,
+    append: { scripts: options.append?.scripts ?? PAGE_OPTION_DEFAULTS.append.scripts },
+  }
+}
 
 const importModule = async <T>(filePath: string, cacheBuster: string): Promise<T | null> => {
   if (!fs.existsSync(filePath)) return null
   return import(pathToFileURL(filePath).href + cacheBuster)
 }
 
-export const producePage = async (pageName: string, options: PageOptions): Promise<PageResult> => {
-  if (!MODES.has(options.mode)) {
-    let shownMode = messages.describe(options.mode)
-    if (typeof options.mode === "string") shownMode = `"${options.mode}"`
-    return { error: `mode is ${shownMode}, not one of: ${[...MODES].join(", ")}` }
-  }
+export const assemblePage = async (pageName: string, options: PageOptions): Promise<PageResult> => {
+  const unexpected = (err: unknown) => ({
+    error: `Unexpected error while assembling the page: ${messages.errorDetails(err)}`,
+  })
+
+  const resolvedOptions = resolveOptions(options)
+  if ("error" in resolvedOptions) return resolvedOptions
+
+  let page: CheckedPage
+  let layoutFile: string
   try {
-    return await assemblePage(pageName, withDefaults(options))
+    const checked = await checkPage(pageName)
+    if ("error" in checked) return checked
+    page = checked
+    layoutFile = await fs.promises.readFile(page.layoutPath, "utf-8")
   } catch (err) {
-    return { error: `Unexpected error while producing the page: ${messages.errorDetails(err)}` }
+    return unexpected(err)
   }
-}
 
-const assemblePage = async (
-  pageName: string,
-  options: ResolvedPageOptions,
-): Promise<PageResult> => {
-  const page = await checkPage(pageName)
-  if ("error" in page) return page
-
-  const layoutFile = await fs.promises.readFile(page.layoutPath, "utf-8")
-  const filled = await fillPlaceholders(layoutFile, page, options)
-  if ("error" in filled) return filled
-
-  let formattedHtml: string
+  let html: string
   try {
-    formattedHtml = await prettier.format(filled.html, { parser: "html" })
+    const filled = await fillPlaceholders(layoutFile, page, resolvedOptions)
+    if ("error" in filled) return filled
+    html = filled.html
+  } catch (err) {
+    return unexpected(err)
+  }
+
+  try {
+    return { html: await prettier.format(html, { parser: "html" }) }
   } catch (err) {
     return {
       error: `Formatting the HTML with Prettier failed: ${messages.displayPath(page.layoutPath)}\n${messages.errorDetails(err)}`,
     }
   }
-
-  return { html: formattedHtml }
 }
 
 const checkPage = async (pageName: string): Promise<CheckedPage | { error: string }> => {
