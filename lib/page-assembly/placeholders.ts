@@ -28,7 +28,7 @@ export const isMetadataKey = (key: string): key is MetadataKey =>
   (METADATA_KEYS as readonly string[]).includes(key)
 
 const fillTitle = async (page: Pick<ResolvedPage, "metadata">): Promise<PageResult> => ({
-  html: escapeHtml(String(page.metadata.title)),
+  html: escapeHtml(page.metadata.title ?? ""),
 })
 
 const fillSyncScripts = async (
