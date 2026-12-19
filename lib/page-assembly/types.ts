@@ -36,8 +36,15 @@ export type LoadedPage = {
   baseUrl: string
 }
 
-export type ResolvedPage = LoadedPage & {
+export type ResolvedPage = {
   title: string | undefined
   metadata: Metadata
   content: () => unknown
+  source: string
+  url: string
+  hasStyles: boolean
+  syncScript: CompiledScript | null
+  layout: Omit<LoadedPage["layout"], "metadata">
+  importMap: LoadedPage["importMap"]
+  baseUrl: string
 }

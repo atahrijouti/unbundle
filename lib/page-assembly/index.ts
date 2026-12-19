@@ -128,9 +128,22 @@ const resolvePage = (loaded: LoadedPage): ResolvedPage | { error: string } => {
   }
 
   return {
-    ...loaded,
     title,
     metadata: metadata as Metadata,
     content: content as () => unknown,
+    source: loaded.source,
+    url: loaded.url,
+    hasStyles: loaded.hasStyles,
+    syncScript: loaded.syncScript,
+    layout: {
+      file: layout.file,
+      source: layout.source,
+      url: layout.url,
+      hasStyles: layout.hasStyles,
+      hasGlobalScript: layout.hasGlobalScript,
+      syncScript: layout.syncScript,
+    },
+    importMap: loaded.importMap,
+    baseUrl: loaded.baseUrl,
   }
 }
