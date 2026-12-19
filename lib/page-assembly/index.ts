@@ -3,7 +3,7 @@ import type { Metadata } from "../types"
 import { isRecord } from "../utils/functions"
 import * as messages from "../utils/messages"
 import { loadPage } from "./load"
-import { METADATA_KEYS, fillPlaceholders } from "./placeholders"
+import { METADATA_KEYS, fillPlaceholders, isMetadataKey } from "./placeholders"
 import type {
   LoadedPage,
   Mode,
@@ -127,9 +127,14 @@ const resolvePage = (loaded: LoadedPage): ResolvedPage | { error: string } => {
     }
   }
 
+  const resolvedMetadata: Partial<Metadata> = {}
+  for (const [key, value] of Object.entries(metadata)) {
+    if (isMetadataKey(key) && typeof value === "string") resolvedMetadata[key] = value
+  }
+
   return {
     title,
-    metadata: metadata as Metadata,
+    metadata: resolvedMetadata,
     content: content as () => unknown,
     source: loaded.source,
     url: loaded.url,

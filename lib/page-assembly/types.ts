@@ -38,7 +38,7 @@ export type LoadedPage = {
 
 export type ResolvedPage = {
   title: string | undefined
-  metadata: Metadata
+  metadata: Partial<Metadata>
   content: () => unknown
   source: string
   url: string

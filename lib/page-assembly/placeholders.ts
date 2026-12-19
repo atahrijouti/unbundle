@@ -24,7 +24,7 @@ export const METADATA_KEYS = [
   "icon",
 ] as const satisfies (keyof Metadata)[]
 type MetadataKey = (typeof METADATA_KEYS)[number]
-const isMetadataKey = (key: string): key is MetadataKey =>
+export const isMetadataKey = (key: string): key is MetadataKey =>
   (METADATA_KEYS as readonly string[]).includes(key)
 
 const fillTitle = async (page: Pick<ResolvedPage, "title">): Promise<PageResult> => ({
