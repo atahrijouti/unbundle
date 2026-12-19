@@ -16,14 +16,12 @@ export type ResolvedPageOptions = {
   append: { scripts: string }
 }
 
-export type CompiledScript = { code: string } | { error: string }
-
 export type LoadedPage = {
   module: Record<string, unknown>
   source: string
   url: string
   hasStyles: boolean
-  syncScript: CompiledScript | null
+  syncScript: string | null
   layout: {
     file: string
     source: string
@@ -31,10 +29,10 @@ export type LoadedPage = {
     metadata: { value: unknown; source: string }
     hasStyles: boolean
     hasGlobalScript: boolean
-    syncScript: CompiledScript | null
+    syncScript: string | null
   }
   siteMetadata: { value: unknown; source: string }
-  importMap: { value: Record<string, string> | null } | { error: string }
+  importMap: Record<string, string> | null
   baseUrl: string
 }
 
@@ -44,7 +42,7 @@ export type ResolvedPage = {
   source: string
   url: string
   hasStyles: boolean
-  syncScript: CompiledScript | null
+  syncScript: string | null
   layout: Omit<LoadedPage["layout"], "metadata">
   importMap: LoadedPage["importMap"]
   baseUrl: string

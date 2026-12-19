@@ -36,9 +36,8 @@ const fillSyncScripts = async (
 ): Promise<PageResult> => {
   let syncScriptsHtml = ""
   for (const syncScript of [page.layout.syncScript, page.syncScript]) {
-    if (!syncScript) continue
-    if ("error" in syncScript) return syncScript
-    syncScriptsHtml += `<script>(() => {\n${syncScript.code}\n})()</script>`
+    if (syncScript == null) continue
+    syncScriptsHtml += `<script>(() => {\n${syncScript}\n})()</script>`
   }
   return { html: syncScriptsHtml }
 }
@@ -66,8 +65,7 @@ const fillScripts = async (
   const layoutUrl = escapeHtml(page.layout.url)
   const pageUrl = escapeHtml(page.url)
 
-  if ("error" in page.importMap) return page.importMap
-  let importMap = page.importMap.value
+  let importMap = page.importMap
 
   let scriptsHtml = ""
 

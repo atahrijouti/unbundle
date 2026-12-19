@@ -6,7 +6,7 @@ import { isRecord } from "../utils/functions"
 import * as importMapUtils from "../utils/import-map"
 import { LAYOUTS_FOLDER_NAME, PAGES_FOLDER_NAME } from "../config"
 import * as messages from "../utils/messages"
-import type { CompiledScript, LoadedPage, Site } from "./types"
+import type { LoadedPage, Site } from "./types"
 
 const importModule = async (
   filePath: string,
@@ -16,9 +16,11 @@ const importModule = async (
   return import(pathToFileURL(filePath).href + cacheBuster)
 }
 
-const compileSyncScript = async (dir: string): Promise<CompiledScript | null> => {
+const compileSyncScript = async (
+  dir: string,
+): Promise<{ code: string | null } | { error: string }> => {
   const syncPath = path.join(dir, "sync.ts")
-  if (!fs.existsSync(syncPath)) return null
+  if (!fs.existsSync(syncPath)) return { code: null }
   try {
     const result = await esbuild.build({
       entryPoints: [syncPath],
@@ -34,14 +36,6 @@ const compileSyncScript = async (dir: string): Promise<CompiledScript | null> =>
     return { code: result.outputFiles[0]?.text ?? "" }
   } catch (err) {
     return { error: `Failed to compile ${messages.displayPath(syncPath)}: ${err}` }
-  }
-}
-
-const readImportMap = async (srcFolder: string): Promise<LoadedPage["importMap"]> => {
-  try {
-    return { value: await importMapUtils.read(path.join(srcFolder, "import-map.json")) }
-  } catch (err) {
-    return { error: (err as Error).message }
   }
 }
 
@@ -101,12 +95,24 @@ export const loadPage = async (
     return fail(`Failed to load ${messages.displayPath(layoutMetadataPath)}: ${err}`)
   }
 
+  const layoutSyncScript = await compileSyncScript(layoutDir)
+  if ("error" in layoutSyncScript) return layoutSyncScript
+  const pageSyncScript = await compileSyncScript(pageDir)
+  if ("error" in pageSyncScript) return pageSyncScript
+
+  let importMap: Record<string, string> | null
+  try {
+    importMap = await importMapUtils.read(path.join(site.srcFolder, "import-map.json"))
+  } catch (err) {
+    return fail((err as Error).message)
+  }
+
   return {
     module,
     source: messages.displayPath(modulePath),
     url: `${site.baseUrl}${PAGES_FOLDER_NAME}/${pageName}`,
     hasStyles: fs.existsSync(path.join(pageDir, "styles.css")),
-    syncScript: await compileSyncScript(pageDir),
+    syncScript: pageSyncScript.code,
     layout: {
       file: await fs.promises.readFile(layoutPath, "utf-8"),
       source: messages.displayPath(layoutPath),
@@ -117,13 +123,13 @@ export const loadPage = async (
       },
       hasStyles: fs.existsSync(path.join(layoutDir, "styles.css")),
       hasGlobalScript: fs.existsSync(path.join(layoutDir, "global.ts")),
-      syncScript: await compileSyncScript(layoutDir),
+      syncScript: layoutSyncScript.code,
     },
     siteMetadata: {
       value: siteMetadata?.metadata,
       source: messages.displayPath(siteMetadataPath),
     },
-    importMap: await readImportMap(site.srcFolder),
+    importMap,
     baseUrl: site.baseUrl,
   }
 }
