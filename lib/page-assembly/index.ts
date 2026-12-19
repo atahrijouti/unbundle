@@ -35,11 +35,15 @@ const resolveOptions = (options: PageOptions): ResolvedPageOptions | { error: st
   }
 }
 
-export const producePage = async (
-  pageName: string,
-  siteConfig: Pick<UNBUNDLE_CONFIG, "srcFolder" | "baseUrl">,
-  options: PageOptions,
-): Promise<PageResult> => {
+export const producePage = async ({
+  pageName,
+  siteConfig,
+  options,
+}: {
+  pageName: string
+  siteConfig: Pick<UNBUNDLE_CONFIG, "srcFolder" | "baseUrl">
+  options: PageOptions
+}): Promise<PageResult> => {
   const resolvedOptions = resolveOptions(options)
   if ("error" in resolvedOptions) return resolvedOptions
 

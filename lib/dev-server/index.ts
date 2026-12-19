@@ -160,9 +160,10 @@ const answerRequest = async (req: IncomingMessage, res: ServerResponse) => {
 
   if (pages.has(pageName)) {
     console.log(`Route :\t ${pageName} - ${Date.now()}`)
-    const page = await producePage(pageName, config, {
-      mode: "development",
-      append: { scripts: LIVE_RELOAD_SCRIPT },
+    const page = await producePage({
+      pageName,
+      siteConfig: config,
+      options: { mode: "development", append: { scripts: LIVE_RELOAD_SCRIPT } },
     })
     if ("error" in page) {
       console.error(page.error)
