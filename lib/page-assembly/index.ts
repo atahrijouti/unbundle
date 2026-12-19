@@ -40,28 +40,28 @@ export const producePage = async ({
   const resolvedOptions = resolveOptions(options)
   if ("error" in resolvedOptions) return resolvedOptions
 
-  let loaded: LoadedPage | { error: string }
+  let loadedPage: LoadedPage | { error: string }
   try {
-    loaded = await loadPage(pageName, siteConfig)
+    loadedPage = await loadPage(pageName, siteConfig)
   } catch (err) {
     return { error: `Unexpected error while loading the page: ${messages.errorDetails(err)}` }
   }
-  if ("error" in loaded) return loaded
-  return assemblePage(loaded, resolvedOptions)
+  if ("error" in loadedPage) return loadedPage
+  return assemblePage(loadedPage, resolvedOptions)
 }
 
 export const assemblePage = async (
-  loaded: LoadedPage,
+  loadedPage: LoadedPage,
   options: ResolvedOptions,
 ): Promise<PageResult> => {
-  const page = resolvePage(loaded)
-  if ("error" in page) return page
+  const resolvedPage = resolvePage(loadedPage)
+  if ("error" in resolvedPage) return resolvedPage
 
   let html: string
   try {
-    const filled = await fillPlaceholders(page, options)
-    if ("error" in filled) return filled
-    html = filled.html
+    const filledPage = await fillPlaceholders(resolvedPage, options)
+    if ("error" in filledPage) return filledPage
+    html = filledPage.html
   } catch (err) {
     return { error: `Unexpected error while assembling the page: ${messages.errorDetails(err)}` }
   }
@@ -70,14 +70,14 @@ export const assemblePage = async (
     return { html: await prettier.format(html, { parser: "html" }) }
   } catch (err) {
     return {
-      error: `Formatting the HTML with Prettier failed: ${page.layout.source}\n${messages.errorDetails(err)}`,
+      error: `Formatting the HTML with Prettier failed: ${resolvedPage.layout.source}\n${messages.errorDetails(err)}`,
     }
   }
 }
 
-const resolvePage = (loaded: LoadedPage): ResolvedPage | { error: string } => {
+const resolvePage = (loadedPage: LoadedPage): ResolvedPage | { error: string } => {
   const fail = (error: string) => ({ error })
-  const { siteMetadata, layout } = loaded
+  const { siteMetadata, layout } = loadedPage
 
   if (siteMetadata.value == null) {
     return fail(`Missing metadata export: ${siteMetadata.source}`)
@@ -88,16 +88,18 @@ const resolvePage = (loaded: LoadedPage): ResolvedPage | { error: string } => {
     )
   }
 
-  const { content, metadata: pageMetadata } = loaded.module
+  const { content, metadata: pageMetadata } = loadedPage.module
   if (content == null) {
-    return fail(`Missing content export: ${loaded.source}`)
+    return fail(`Missing content export: ${loadedPage.source}`)
   }
   if (typeof content !== "function") {
-    return fail(`content export is ${messages.describe(content)}, not a function: ${loaded.source}`)
+    return fail(
+      `content export is ${messages.describe(content)}, not a function: ${loadedPage.source}`,
+    )
   }
   if (pageMetadata != null && !isRecord(pageMetadata)) {
     return fail(
-      `metadata export is ${messages.describe(pageMetadata)}, not an object: ${loaded.source}`,
+      `metadata export is ${messages.describe(pageMetadata)}, not an object: ${loadedPage.source}`,
     )
   }
 
@@ -110,17 +112,17 @@ const resolvePage = (loaded: LoadedPage): ResolvedPage | { error: string } => {
   const merged = mergeMetadata([
     { metadata: siteMetadata.value, source: siteMetadata.source },
     { metadata: layout.metadata.value, source: layout.metadata.source },
-    { metadata: pageMetadata, source: loaded.source },
+    { metadata: pageMetadata, source: loadedPage.source },
   ])
   if ("error" in merged) return merged
 
   return {
     metadata: merged.metadata,
     content: content as () => unknown,
-    source: loaded.source,
-    url: loaded.url,
-    hasStyles: loaded.hasStyles,
-    syncScript: loaded.syncScript,
+    source: loadedPage.source,
+    url: loadedPage.url,
+    hasStyles: loadedPage.hasStyles,
+    syncScript: loadedPage.syncScript,
     layout: {
       file: layout.file,
       source: layout.source,
@@ -129,7 +131,7 @@ const resolvePage = (loaded: LoadedPage): ResolvedPage | { error: string } => {
       hasGlobalScript: layout.hasGlobalScript,
       syncScript: layout.syncScript,
     },
-    importMap: loaded.importMap,
-    baseUrl: loaded.baseUrl,
+    importMap: loadedPage.importMap,
+    baseUrl: loadedPage.baseUrl,
   }
 }
