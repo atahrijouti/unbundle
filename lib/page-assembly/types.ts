@@ -4,45 +4,43 @@ export type PageResult = { html: string } | { error: string }
 
 export type Mode = "development" | "production"
 
-export type PageOptions = {
+export type Options = {
   mode: Mode
   append?: { scripts?: string }
 }
 
-export type ResolvedPageOptions = {
+export type ResolvedOptions = {
   mode: Mode
   append: { scripts: string }
 }
 
-export type CompiledScript = { code: string } | { error: string }
-
 export type LoadedPage = {
   module: Record<string, unknown>
-  source: string
+  displayPath: string
   url: string
   hasStyles: boolean
-  syncScript: CompiledScript | null
+  syncScript: string | null
   layout: {
-    file: string
-    source: string
+    html: string
+    displayPath: string
     url: string
-    metadata: { value: unknown; source: string }
+    metadata: { value: unknown; displayPath: string }
     hasStyles: boolean
     hasGlobalScript: boolean
-    syncScript: CompiledScript | null
+    syncScript: string | null
   }
-  siteMetadata: { value: unknown; source: string }
-  importMap: { value: Record<string, string> | null } | { error: string }
+  siteMetadata: { value: unknown; displayPath: string }
+  importMap: Record<string, string> | null
   baseUrl: string
 }
 
 export type ResolvedPage = {
   metadata: Partial<Metadata>
   content: () => unknown
-  source: string
+  displayPath: string
   url: string
   hasStyles: boolean
-  syncScript: CompiledScript | null
+  syncScript: string | null
   layout: Omit<LoadedPage["layout"], "metadata">
   importMap: LoadedPage["importMap"]
   baseUrl: string

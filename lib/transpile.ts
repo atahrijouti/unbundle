@@ -3,42 +3,42 @@ import prettier from "prettier"
 import fs from "node:fs"
 import path from "node:path"
 import { copyKeepingStructure, listAllFiles } from "./utils/fs"
-import { CONFIG } from "./config"
+import type { UNBUNDLE_CONFIG } from "./config"
 import { logTag } from "./utils/functions"
 import * as importMapUtils from "./utils/import-map"
 import { pagesFolder } from "./utils/lib"
 
-export const copyNodeModulesDependencies = async () => {
+export const copyNodeModulesDependencies = async (config: UNBUNDLE_CONFIG) => {
   let nodeModulesPromises: Promise<void>[] = []
 
-  const importMap = await importMapUtils.read(`${CONFIG.SRC_FOLDER}/import-map.json`)
+  const importMap = await importMapUtils.read(`${config.srcFolder}/import-map.json`)
   if (importMap) {
     nodeModulesPromises = Object.values(importMap)
       .filter((target) => target.startsWith("./node_modules/"))
       .map((target) => {
-        return copyKeepingStructure(target, "node_modules", `${CONFIG.DIST_FOLDER}/node_modules`)
+        return copyKeepingStructure(target, "node_modules", `${config.distFolder}/node_modules`)
       })
   }
 
   await Promise.all(nodeModulesPromises)
 }
 
-export const prepareDist = async () => {
-  const [nodeModulesCopy] = await Promise.allSettled([copyNodeModulesDependencies()])
+export const prepareDist = async (config: UNBUNDLE_CONFIG) => {
+  const [nodeModulesCopy] = await Promise.allSettled([copyNodeModulesDependencies(config)])
 
-  const allFiles = listAllFiles(CONFIG.SRC_FOLDER)
+  const allFiles = listAllFiles(config.srcFolder)
   const tsFiles = allFiles.filter((f) => path.extname(f) === ".ts")
   const otherFiles = allFiles.filter((f) => path.extname(f) !== ".ts")
 
   await Promise.all(
-    otherFiles.map((f) => copyKeepingStructure(f, CONFIG.SRC_FOLDER, CONFIG.DIST_FOLDER)),
+    otherFiles.map((f) => copyKeepingStructure(f, config.srcFolder, config.distFolder)),
   )
-  await transpileTsFiles(tsFiles)
+  await transpileTsFiles(tsFiles, config)
 
   if (nodeModulesCopy.status === "rejected") throw nodeModulesCopy.reason
 }
 
-export const transpileTsFiles = async (files: string[]) => {
+export const transpileTsFiles = async (files: string[], config: UNBUNDLE_CONFIG) => {
   const tsFiles = files.filter((f) => {
     if (path.extname(f) === ".ts") return true
     console.warn("transpileTsFiles: skipping non-.ts file:", f)
@@ -46,14 +46,14 @@ export const transpileTsFiles = async (files: string[]) => {
   })
 
   for (const f of tsFiles) {
-    logTag("Transpile", path.relative(CONFIG.SRC_FOLDER, f))
+    logTag("Transpile", path.relative(config.srcFolder, f))
   }
 
   const esbuildPromise = esbuild.build({
     logLevel: "warning",
     entryPoints: tsFiles,
-    outdir: CONFIG.DIST_FOLDER,
-    outbase: CONFIG.SRC_FOLDER,
+    outdir: config.distFolder,
+    outbase: config.srcFolder,
     format: "esm",
     target: "esnext",
     platform: "browser",
@@ -65,7 +65,9 @@ export const transpileTsFiles = async (files: string[]) => {
       {
         name: "append-ready",
         setup(build) {
-          const pagesDir = path.resolve(pagesFolder()).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+          const pagesDir = path
+            .resolve(pagesFolder(config.srcFolder))
+            .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
           const pageEntry = new RegExp(String.raw`^${pagesDir}[/\\][^/\\]+[/\\]index\.ts$`)
           build.onLoad({ filter: pageEntry }, async (args) => {
             const source = await fs.promises.readFile(args.path, "utf-8")
