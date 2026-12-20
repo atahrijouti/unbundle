@@ -34,7 +34,7 @@ export type LoadedPage = {
   baseUrl: string
 }
 
-export type ResolvedPage = {
+export type Page = {
   metadata: Partial<Metadata>
   content: () => unknown
   displayPath: string

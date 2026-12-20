@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import fs from "node:fs"
-import { producePage } from "../page-assembly/produce"
+import { producePage } from "../page"
 import { prepareDist } from "../transpile"
 import { cantListPagesMessage, getPages, pagesFolder } from "../utils/lib"
 import { folderExists, remakeDir } from "../utils/fs"

@@ -1,6 +1,6 @@
 import type { UNBUNDLE_CONFIG } from "../config"
 import * as messages from "../utils/messages"
-import { assemblePage } from "./index"
+import { assemblePage } from "./assemble"
 import { loadPage } from "./load"
 import type { LoadedPage, Options, PageResult } from "./types"
 

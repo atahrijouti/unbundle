@@ -3,7 +3,7 @@ import { html } from "../client/tags"
 import * as importMapUtils from "../utils/import-map"
 import { escapeHtml } from "../utils/html"
 import * as messages from "../utils/messages"
-import type { PageResult, ResolvedPage, ResolvedOptions } from "./types"
+import type { PageResult, Page, ResolvedOptions } from "./types"
 
 type Fill = () => Promise<PageResult>
 
@@ -27,13 +27,11 @@ type MetadataKey = (typeof METADATA_KEYS)[number]
 export const isMetadataKey = (key: string): key is MetadataKey =>
   (METADATA_KEYS as readonly string[]).includes(key)
 
-const fillTitle = async (page: Pick<ResolvedPage, "metadata">): Promise<PageResult> => ({
+const fillTitle = async (page: Pick<Page, "metadata">): Promise<PageResult> => ({
   html: escapeHtml(page.metadata.title ?? ""),
 })
 
-const fillSyncScripts = async (
-  page: Pick<ResolvedPage, "layout" | "syncScript">,
-): Promise<PageResult> => {
+const fillSyncScripts = async (page: Pick<Page, "layout" | "syncScript">): Promise<PageResult> => {
   let syncScriptsHtml = ""
   for (const syncScript of [page.layout.syncScript, page.syncScript]) {
     if (syncScript == null) continue
@@ -43,7 +41,7 @@ const fillSyncScripts = async (
 }
 
 const fillStyles = async (
-  page: Pick<ResolvedPage, "layout" | "url" | "hasStyles">,
+  page: Pick<Page, "layout" | "url" | "hasStyles">,
 ): Promise<PageResult> => {
   const layoutUrl = escapeHtml(page.layout.url)
   const pageUrl = escapeHtml(page.url)
@@ -59,7 +57,7 @@ const fillStyles = async (
 }
 
 const fillScripts = async (
-  page: Pick<ResolvedPage, "layout" | "url" | "importMap" | "baseUrl">,
+  page: Pick<Page, "layout" | "url" | "importMap" | "baseUrl">,
   appendScripts: string,
 ): Promise<PageResult> => {
   const layoutUrl = escapeHtml(page.layout.url)
@@ -93,7 +91,7 @@ const fillScripts = async (
   return { html: scriptsHtml }
 }
 
-const fillMetadata = async (page: Pick<ResolvedPage, "metadata">): Promise<PageResult> => {
+const fillMetadata = async (page: Pick<Page, "metadata">): Promise<PageResult> => {
   const metaTags: string[] = []
   for (const [key, value] of Object.entries(page.metadata)) {
     if (value === undefined || !isMetadataKey(key)) continue
@@ -121,9 +119,7 @@ const fillMetadata = async (page: Pick<ResolvedPage, "metadata">): Promise<PageR
   return { html: metaTags.join("\n") }
 }
 
-const fillContent = async (
-  page: Pick<ResolvedPage, "content" | "displayPath">,
-): Promise<PageResult> => {
+const fillContent = async (page: Pick<Page, "content" | "displayPath">): Promise<PageResult> => {
   const content = page.content
   let contentHtml: unknown
   try {
@@ -143,7 +139,7 @@ const fillContent = async (
 }
 
 export const fillPlaceholders = async (
-  page: ResolvedPage,
+  page: Page,
   options: ResolvedOptions,
 ): Promise<PageResult> => {
   const fills: Partial<Record<string, Fill>> = {

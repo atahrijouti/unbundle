@@ -3,7 +3,7 @@ import { isRecord } from "../utils/functions"
 import * as messages from "../utils/messages"
 import { mergeMetadata } from "./metadata"
 import { fillPlaceholders } from "./placeholders"
-import type { LoadedPage, Mode, Options, PageResult, ResolvedPage, ResolvedOptions } from "./types"
+import type { LoadedPage, Mode, Options, Page, PageResult, ResolvedOptions } from "./types"
 
 const MODES: ReadonlySet<Mode> = new Set(["development", "production"])
 
@@ -30,12 +30,12 @@ export const assemblePage = async (
   const resolvedOptions = resolveOptions(options)
   if ("error" in resolvedOptions) return resolvedOptions
 
-  const resolvedPage = resolvePage(loadedPage)
-  if ("error" in resolvedPage) return resolvedPage
+  const page = checkPage(loadedPage)
+  if ("error" in page) return page
 
   let html: string
   try {
-    const filledPage = await fillPlaceholders(resolvedPage, resolvedOptions)
+    const filledPage = await fillPlaceholders(page, resolvedOptions)
     if ("error" in filledPage) return filledPage
     html = filledPage.html
   } catch (err) {
@@ -48,14 +48,14 @@ export const assemblePage = async (
     return {
       error: messages.failureMessage(
         "Formatting the HTML with Prettier",
-        resolvedPage.layout.displayPath,
+        page.layout.displayPath,
         err,
       ),
     }
   }
 }
 
-const resolvePage = (loadedPage: LoadedPage): ResolvedPage | { error: string } => {
+const checkPage = (loadedPage: LoadedPage): Page | { error: string } => {
   const fail = (error: string) => ({ error })
   const { siteMetadata, layout } = loadedPage
 
