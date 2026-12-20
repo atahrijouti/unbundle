@@ -1,14 +1,9 @@
 import prettier from "prettier"
-import type { UNBUNDLE_CONFIG } from "../config"
 import { isRecord } from "../utils/functions"
 import * as messages from "../utils/messages"
-import { loadPage } from "./load"
 import { mergeMetadata } from "./metadata"
 import { fillPlaceholders } from "./placeholders"
 import type { LoadedPage, Mode, Options, PageResult, ResolvedPage, ResolvedOptions } from "./types"
-
-export type { Options, PageResult }
-export { loadPage }
 
 const MODES: ReadonlySet<Mode> = new Set(["development", "production"])
 
@@ -28,38 +23,19 @@ const resolveOptions = (options: Options): ResolvedOptions | { error: string } =
   }
 }
 
-export const producePage = async ({
-  pageName,
-  siteConfig,
-  options,
-}: {
-  pageName: string
-  siteConfig: Pick<UNBUNDLE_CONFIG, "srcFolder" | "baseUrl">
-  options: Options
-}): Promise<PageResult> => {
+export const assemblePage = async (
+  loadedPage: LoadedPage,
+  options: Options,
+): Promise<PageResult> => {
   const resolvedOptions = resolveOptions(options)
   if ("error" in resolvedOptions) return resolvedOptions
 
-  let loadedPage: LoadedPage | { error: string }
-  try {
-    loadedPage = await loadPage(pageName, siteConfig)
-  } catch (err) {
-    return { error: messages.failureMessage("Loading the page", pageName, err) }
-  }
-  if ("error" in loadedPage) return loadedPage
-  return assemblePage(loadedPage, resolvedOptions)
-}
-
-export const assemblePage = async (
-  loadedPage: LoadedPage,
-  options: ResolvedOptions,
-): Promise<PageResult> => {
   const resolvedPage = resolvePage(loadedPage)
   if ("error" in resolvedPage) return resolvedPage
 
   let html: string
   try {
-    const filledPage = await fillPlaceholders(resolvedPage, options)
+    const filledPage = await fillPlaceholders(resolvedPage, resolvedOptions)
     if ("error" in filledPage) return filledPage
     html = filledPage.html
   } catch (err) {

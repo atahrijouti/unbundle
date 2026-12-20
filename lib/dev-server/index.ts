@@ -6,7 +6,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net"
 import { WebSocketServer, type WebSocket } from "ws"
 
-import { producePage } from "../page-assembly"
+import { producePage } from "../page-assembly/produce"
 import { copyNodeModulesDependencies, prepareDist, transpileTsFiles } from "../transpile"
 import { cantListPagesMessage, getPages, pagesFolder, SERVED_MIME_TYPES } from "../utils/lib"
 import { debounce } from "../utils/functions"
