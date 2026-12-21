@@ -23,8 +23,8 @@
 - **Tests** are the spec: each sits next to the code it covers, and its name says what that code does.
 - Changes are weighed against `PRINCIPLES.md`, and use the terms in `CONTEXT.md`.
 - **Error messages** are plain template literals in one of these shapes, with paths from `displayPath` in `lib/utils/messages.ts`:
-  - A value of the wrong type: `<what> is <describe(value)>, not <expected>: <path>`, such as `config.layout is a number, not a string: src/app/about/index.ts`. `<what>` names the value by where it sits in its export, such as `metadata.description`.
-  - A string that isn't allowed: the same, with the string in quotes, such as `config.layout is "../x", not a folder name: src/app/about/index.ts`.
+  - A value of the wrong type: `<what> is <describe(value)>, not <expected>: <path>`, such as `config.layout is a number, not a string: src/site/about/index.ts`. `<what>` names the value by where it sits in its export, such as `metadata.description`.
+  - A string that isn't allowed: the same, with the string in quotes, such as `config.layout is "../x", not a folder name: src/site/about/index.ts`.
   - Something missing: `Missing <what>: <path>`, such as `Missing layout file: src/layouts/nope/layout.html`.
   - A step that threw: `failureMessage(action, subject, err)`, which reads `<action> failed: <subject>`, then the error and its stack on the next lines.
 
