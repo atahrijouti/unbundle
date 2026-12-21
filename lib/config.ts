@@ -2,7 +2,7 @@ import path from "node:path"
 import fs from "node:fs"
 import { pathToFileURL } from "node:url"
 
-export const PAGES_FOLDER_NAME = "app"
+export const PAGES_FOLDER_NAME = "site"
 export const LAYOUTS_FOLDER_NAME = "layouts"
 
 const DEFAULTS = {
@@ -18,13 +18,13 @@ const DEFAULTS = {
 export type UNBUNDLE_CONFIG = typeof DEFAULTS
 
 export const loadConfig = async (): Promise<UNBUNDLE_CONFIG> => {
-  let appConfig = {}
+  let siteConfig = {}
   if (fs.existsSync("./unbundle.config.js")) {
-    appConfig = (await import(pathToFileURL(path.resolve("./unbundle.config.js")).href)).default
+    siteConfig = (await import(pathToFileURL(path.resolve("./unbundle.config.js")).href)).default
   }
-  if (appConfig == null || typeof appConfig !== "object") return { ...DEFAULTS }
+  if (siteConfig == null || typeof siteConfig !== "object") return { ...DEFAULTS }
 
-  const config = { ...DEFAULTS, ...appConfig }
+  const config = { ...DEFAULTS, ...siteConfig }
   if (!config.baseUrl?.endsWith("/")) {
     config.baseUrl += "/"
   }
