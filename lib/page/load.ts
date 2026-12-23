@@ -1,7 +1,7 @@
 import path from "node:path"
 import fs from "node:fs"
 import { pathToFileURL } from "node:url"
-import { toBrowserScript } from "../utils/browser-script"
+import { toBrowserScript } from "../transpile/browser-script"
 import { isRecord } from "../utils/functions"
 import * as importMapUtils from "../utils/import-map"
 import { LAYOUTS_FOLDER_NAME, PAGES_FOLDER_NAME, type UNBUNDLE_CONFIG } from "../config"
@@ -23,7 +23,7 @@ const compileSyncScript = async (
   if (!fs.existsSync(syncPath)) return { code: null }
   try {
     const source = await fs.promises.readFile(syncPath, "utf-8")
-    return { code: await toBrowserScript(source, messages.displayPath(syncPath)) }
+    return { code: await toBrowserScript(source, syncPath) }
   } catch (err) {
     return {
       error: messages.failureMessage("Compiling", messages.displayPath(syncPath), err),
