@@ -13,9 +13,9 @@ unbundle works with HTML, JavaScript and CSS. Bring any library that runs in the
 
 ## Status
 
-Early stages. `unbundle-build` writes the finished site, and `unbundle-serve` is the dev server; both run from the site's root folder. What you write in the source folder, in TypeScript, HTML and CSS, reaches the site as written: transpiled with esbuild where needed, never bundled, and placed into an HTML layout file.
+Early stages. `unbundle-build` writes the finished site, and `unbundle-serve` is the dev server; both run from the site's root folder. What you write in the source folder, in TypeScript, HTML and CSS, reaches the site as written: with its types stripped, never bundled, and placed into an HTML layout file.
 
 ## Installing
 
-- A site depends on a tag: `"unbundle": "github:atahrijouti/unbundle#v0.2.0"`, or `"github:atahrijouti/unbundle#semver:^0.2.0"` so `pnpm update unbundle` picks up newer tags. It gets `esbuild`, `prettier` and `ws` installed with it.
+- A site depends on a tag: `"unbundle": "github:atahrijouti/unbundle#v0.2.0"`, or `"github:atahrijouti/unbundle#semver:^0.2.0"` so `pnpm update unbundle` picks up newer tags. It gets `prettier` and `ws` installed with it.
 - A site can use a local checkout with `"unbundle": "link:../unbundle"`. The checkout then needs `pnpm install`, and `pnpm build` after each change.

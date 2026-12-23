@@ -1,4 +1,3 @@
-import esbuild from "esbuild"
 import prettier from "prettier"
 import fs from "node:fs"
 import path from "node:path"
@@ -7,6 +6,8 @@ import type { UNBUNDLE_CONFIG } from "./config"
 import { logTag } from "./utils/functions"
 import * as importMapUtils from "./utils/import-map"
 import { pagesFolder } from "./utils/lib"
+import * as messages from "./utils/messages"
+import { toBrowserScript } from "./utils/browser-script"
 
 export const copyNodeModulesDependencies = async (config: UNBUNDLE_CONFIG) => {
   let nodeModulesPromises: Promise<void>[] = []
@@ -38,6 +39,34 @@ export const prepareDist = async (config: UNBUNDLE_CONFIG) => {
   if (nodeModulesCopy.status === "rejected") throw nodeModulesCopy.reason
 }
 
+const isPageModule = (file: string, config: UNBUNDLE_CONFIG) =>
+  path.basename(file) === "index.ts" &&
+  path.resolve(file, "../..") === path.resolve(pagesFolder(config.srcFolder))
+
+const transpileTsFile = async (file: string, config: UNBUNDLE_CONFIG) => {
+  let source = await fs.promises.readFile(file, "utf-8")
+  if (isPageModule(file, config) && source.includes("export const ready")) {
+    source += `\ndocument.addEventListener("DOMContentLoaded", ready);\n`
+  }
+
+  const outputPath = path.join(
+    config.distFolder,
+    path.relative(config.srcFolder, file).replace(/\.ts$/, ".js"),
+  )
+
+  let code: string
+  try {
+    code = toBrowserScript(source).replace(/(from\s+["'][.][^"']*?)\.ts(["'])/g, "$1.js$2")
+    const prettierConfig = (await prettier.resolveConfig(path.resolve(outputPath))) || {}
+    code = await prettier.format(code, { parser: "babel", ...prettierConfig })
+  } catch (err) {
+    throw new Error(`Transpiling failed: ${messages.displayPath(file)}`, { cause: err })
+  }
+
+  await fs.promises.mkdir(path.dirname(outputPath), { recursive: true })
+  await fs.promises.writeFile(outputPath, code, "utf-8")
+}
+
 export const transpileTsFiles = async (files: string[], config: UNBUNDLE_CONFIG) => {
   const tsFiles = files.filter((f) => {
     if (path.extname(f) === ".ts") return true
@@ -49,80 +78,5 @@ export const transpileTsFiles = async (files: string[], config: UNBUNDLE_CONFIG)
     logTag("Transpile", path.relative(config.srcFolder, f))
   }
 
-  const esbuildPromise = esbuild.build({
-    logLevel: "warning",
-    entryPoints: tsFiles,
-    outdir: config.distFolder,
-    outbase: config.srcFolder,
-    format: "esm",
-    target: "esnext",
-    platform: "browser",
-    write: false,
-    bundle: false,
-    minify: false,
-    charset: "utf8",
-    plugins: [
-      {
-        name: "append-ready",
-        setup(build) {
-          const pagesDir = path
-            .resolve(pagesFolder(config.srcFolder))
-            .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-          const pageEntry = new RegExp(String.raw`^${pagesDir}[/\\][^/\\]+[/\\]index\.ts$`)
-          build.onLoad({ filter: pageEntry }, async (args) => {
-            const source = await fs.promises.readFile(args.path, "utf-8")
-            if (source.includes("export const ready")) {
-              const modifiedSource = `${source}
-
-              document.addEventListener("DOMContentLoaded", ready);
-            `
-
-              return {
-                contents: modifiedSource,
-                loader: "ts",
-              }
-            }
-            return null
-          })
-        },
-      },
-      {
-        name: "rewrite-ts-imports",
-        setup(build) {
-          build.onEnd(async (result) => {
-            if (!result.outputFiles) return
-            for (const file of result.outputFiles) {
-              if (file.path.endsWith(".js")) {
-                file.contents = new TextEncoder().encode(
-                  file.text.replace(/(from\s+["'][.][^"']*?)\.ts(["'])/g, "$1.js$2"),
-                )
-              }
-            }
-          })
-        },
-      },
-      {
-        name: "prettier-format",
-        setup(build) {
-          build.onEnd(async (result) => {
-            if (!result.outputFiles) {
-              return
-            }
-
-            for (const file of result.outputFiles) {
-              let text = file.text
-              if (file.path.endsWith(".js")) {
-                const config = (await prettier.resolveConfig(file.path)) || {}
-                text = await prettier.format(text, { parser: "babel", ...config })
-              }
-              await fs.promises.mkdir(path.dirname(file.path), { recursive: true })
-              await fs.promises.writeFile(file.path, text, "utf-8")
-            }
-          })
-        },
-      },
-    ],
-  })
-
-  await esbuildPromise
+  await Promise.all(tsFiles.map((f) => transpileTsFile(f, config)))
 }

@@ -1,11 +1,11 @@
 import path from "node:path"
 import fs from "node:fs"
 import { pathToFileURL } from "node:url"
-import esbuild from "esbuild"
 import { isRecord } from "../utils/functions"
 import * as importMapUtils from "../utils/import-map"
 import { LAYOUTS_FOLDER_NAME, PAGES_FOLDER_NAME, type UNBUNDLE_CONFIG } from "../config"
 import * as messages from "../utils/messages"
+import { toBrowserScript } from "../utils/browser-script"
 import type { LoadedPage } from "./types"
 
 const importModule = async (
@@ -22,18 +22,9 @@ const compileSyncScript = async (
   const syncPath = path.join(dir, "sync.ts")
   if (!fs.existsSync(syncPath)) return { code: null }
   try {
-    const result = await esbuild.build({
-      entryPoints: [syncPath],
-      logLevel: "warning",
-      format: "esm",
-      target: "esnext",
-      platform: "browser",
-      write: false,
-      bundle: false,
-      minify: false,
-      charset: "utf8",
-    })
-    return { code: result.outputFiles[0]?.text ?? "" }
+    const code = toBrowserScript(await fs.promises.readFile(syncPath, "utf-8"))
+    // The script is inlined as a classic script, where the `export {}` that makes a file a module is an error
+    return { code: code.replace(/^export\s*\{\s*\};?[ \t]*$/gm, "") }
   } catch (err) {
     return {
       error: messages.failureMessage("Compiling", messages.displayPath(syncPath), err),
