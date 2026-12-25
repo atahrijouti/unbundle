@@ -1,4 +1,3 @@
-import prettier from "prettier"
 import fs from "node:fs"
 import path from "node:path"
 import { copyKeepingStructure, listAllFiles } from "../utils/fs"
@@ -54,8 +53,7 @@ const transpileTsFile = async (file: string, config: UNBUNDLE_CONFIG) => {
     config.distFolder,
     path.relative(config.srcFolder, file).replace(/\.ts$/, ".js"),
   )
-  const prettierConfig = (await prettier.resolveConfig(outputPath)) || {}
-  const formatted = await prettier.format(withJsImports, { parser: "babel", ...prettierConfig })
+  const formatted = await config.format(withJsImports, file)
 
   await fs.promises.mkdir(path.dirname(outputPath), { recursive: true })
   await fs.promises.writeFile(outputPath, formatted, "utf-8")

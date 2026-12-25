@@ -120,6 +120,7 @@ export const loadPage = async (
     syncScript: pageSyncScript.code,
     layout: {
       html: await fs.promises.readFile(layoutPath, "utf-8"),
+      filePath: layoutPath,
       displayPath: messages.displayPath(layoutPath),
       url: `${siteConfig.baseUrl}${LAYOUTS_FOLDER_NAME}/${layoutName}`,
       metadata: {
