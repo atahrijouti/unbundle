@@ -38,7 +38,7 @@ const compileSyncScript = async (
 
 export const loadPage = async (
   pageName: string,
-  siteConfig: Pick<UNBUNDLE_CONFIG, "srcFolder" | "baseUrl" | "transform">,
+  siteConfig: UNBUNDLE_CONFIG,
 ): Promise<LoadedPage | { error: string }> => {
   const fail = (error: string) => ({ error })
   const cacheBuster = `?t=${Date.now()}`
