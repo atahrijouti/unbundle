@@ -9,7 +9,6 @@ export const toBrowserScript = async (source: string, sourcefile: string): Promi
     target: "esnext",
     platform: "browser",
     charset: "utf8",
-    tsconfigRaw: { compilerOptions: { verbatimModuleSyntax: true } },
     define: { "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV) },
   })
   return code
