@@ -9,7 +9,7 @@
 - `proposals/`: backlog ideas fleshed out, one file each, kept until there's time to build them.
 - `changes/`: changes in effect, numbered: what each one changed and why.
 - `CONTRIBUTING.md`: how to build, check, release and change unbundle. Follow it.
-- `lib/page/`: produces a page's HTML. `load.ts` reads the page's files; `assemble.ts` turns what was read into HTML, without reading any files. `lib/transpile/`: writes the dist folder: the source folder with its TypeScript transpiled for the browser, plus the `node_modules` files the import map points to. `browser-script.ts` turns one file's TypeScript into JavaScript for the browser. `lib/build/`: `unbundle-build`, which builds the site. `lib/dev-server/`: `unbundle-serve`, the dev server. `lib/client/`: the helpers a site imports. `eslint/`: the ESLint plugin.
+- `lib/page/`: produces a page's HTML. `load.ts` reads the page's files; `assemble.ts` turns what was read into HTML, without reading any files. `lib/transpile/`: writes the dist folder: the source folder with its TypeScript transpiled for the browser, plus the `node_modules` files the import map points to. `esbuild.ts` is the default transform, which turns a file's TypeScript into JavaScript for the browser. `lib/build/`: `unbundle-build`, which builds the site. `lib/dev-server/`: `unbundle-serve`, the dev server. `lib/client/`: the helpers a site imports. `eslint/`: the ESLint plugin.
 - `sample-site/`: a site that runs on this checkout and uses every feature a site can use.
 
 ## Working here

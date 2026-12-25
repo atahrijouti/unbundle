@@ -1,9 +1,12 @@
 import path from "node:path"
 import fs from "node:fs"
 import { pathToFileURL } from "node:url"
+import { esbuildTransform } from "./transpile/esbuild"
 
 export const PAGES_FOLDER_NAME = "site"
 export const LAYOUTS_FOLDER_NAME = "layouts"
+
+export type Transform = (code: string, filePath: string) => string | Promise<string>
 
 const DEFAULTS = {
   baseUrl: "/",
@@ -13,6 +16,7 @@ const DEFAULTS = {
   publicFolder: "public",
   port: 3000,
   host: undefined as string | undefined,
+  transform: esbuildTransform as Transform,
 }
 
 export type UNBUNDLE_CONFIG = typeof DEFAULTS
