@@ -1,4 +1,3 @@
-import prettier from "prettier"
 import { isRecord } from "../utils/functions"
 import * as messages from "../utils/messages"
 import { mergeMetadata } from "./metadata"
@@ -33,25 +32,10 @@ export const assemblePage = async (
   const page = checkPage(loadedPage)
   if ("error" in page) return page
 
-  let html: string
   try {
-    const filledPage = await fillPlaceholders(page, resolvedOptions)
-    if ("error" in filledPage) return filledPage
-    html = filledPage.html
+    return await fillPlaceholders(page, resolvedOptions)
   } catch (err) {
     return { error: messages.failureMessage("Assembling the page", loadedPage.displayPath, err) }
-  }
-
-  try {
-    return { html: await prettier.format(html, { parser: "html" }) }
-  } catch (err) {
-    return {
-      error: messages.failureMessage(
-        "Formatting the HTML with Prettier",
-        page.layout.displayPath,
-        err,
-      ),
-    }
   }
 }
 

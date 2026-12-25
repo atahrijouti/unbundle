@@ -22,5 +22,15 @@ export const producePage = async ({
     return { error: messages.failureMessage("Loading the page", pageName, err) }
   }
   if ("error" in loadedPage) return loadedPage
-  return assemblePage(loadedPage, options)
+
+  const assembledPage = await assemblePage(loadedPage, options)
+  if ("error" in assembledPage) return assembledPage
+
+  try {
+    return { html: await siteConfig.format(assembledPage.html, loadedPage.layout.filePath) }
+  } catch (err) {
+    return {
+      error: messages.failureMessage("Formatting the HTML", loadedPage.layout.displayPath, err),
+    }
+  }
 }

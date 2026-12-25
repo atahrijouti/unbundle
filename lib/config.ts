@@ -1,12 +1,14 @@
 import path from "node:path"
 import fs from "node:fs"
 import { pathToFileURL } from "node:url"
-import { esbuildTransform } from "./transpile/esbuild"
+import { esbuildTransform } from "./transform/esbuild"
+import { prettierFormat } from "./format/prettier"
 
 export const PAGES_FOLDER_NAME = "site"
 export const LAYOUTS_FOLDER_NAME = "layouts"
 
 export type Transform = (code: string, filePath: string) => string | Promise<string>
+export type Format = (code: string, filePath: string) => string | Promise<string>
 
 const DEFAULTS = {
   baseUrl: "/",
@@ -17,6 +19,7 @@ const DEFAULTS = {
   port: 3000,
   host: undefined as string | undefined,
   transform: esbuildTransform as Transform,
+  format: prettierFormat as Format,
 }
 
 export type UNBUNDLE_CONFIG = typeof DEFAULTS

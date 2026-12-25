@@ -22,6 +22,7 @@ export type LoadedPage = {
   syncScript: string | null
   layout: {
     html: string
+    filePath: string
     displayPath: string
     url: string
     metadata: { value: unknown; displayPath: string }
@@ -41,7 +42,7 @@ export type Page = {
   url: string
   hasStyles: boolean
   syncScript: string | null
-  layout: Omit<LoadedPage["layout"], "metadata">
+  layout: Omit<LoadedPage["layout"], "metadata" | "filePath">
   importMap: LoadedPage["importMap"]
   baseUrl: string
 }
