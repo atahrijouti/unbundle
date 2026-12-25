@@ -12,7 +12,7 @@ export const producePage = async ({
   options,
 }: {
   pageName: string
-  siteConfig: Pick<UNBUNDLE_CONFIG, "srcFolder" | "baseUrl" | "transform">
+  siteConfig: UNBUNDLE_CONFIG
   options: Options
 }): Promise<PageResult> => {
   let loadedPage: LoadedPage | { error: string }
