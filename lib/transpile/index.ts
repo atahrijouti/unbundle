@@ -3,7 +3,6 @@ import fs from "node:fs"
 import path from "node:path"
 import { copyKeepingStructure, listAllFiles } from "../utils/fs"
 import type { UNBUNDLE_CONFIG } from "../config"
-import { toBrowserScript } from "./browser-script"
 import { logTag } from "../utils/functions"
 import * as importMapUtils from "../utils/import-map"
 import { pagesFolder } from "../utils/lib"
@@ -43,12 +42,12 @@ const isPageModule = (file: string, config: UNBUNDLE_CONFIG) =>
   path.resolve(file, "../..") === path.resolve(pagesFolder(config.srcFolder))
 
 const transpileTsFile = async (file: string, config: UNBUNDLE_CONFIG) => {
-  let source = await fs.promises.readFile(file, "utf-8")
-  if (isPageModule(file, config) && source.includes("export const ready")) {
-    source += `\ndocument.addEventListener("DOMContentLoaded", ready);\n`
+  const code = await fs.promises.readFile(file, "utf-8")
+  let script = await config.transform(code, file)
+  if (isPageModule(file, config) && code.includes("export const ready")) {
+    script += `\ndocument.addEventListener("DOMContentLoaded", ready);\n`
   }
 
-  const script = await toBrowserScript(source, file)
   const withJsImports = script.replace(/(from\s+["'][.][^"']*?)\.ts(["'])/g, "$1.js$2")
 
   const outputPath = path.resolve(

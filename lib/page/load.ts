@@ -1,10 +1,14 @@
 import path from "node:path"
 import fs from "node:fs"
 import { pathToFileURL } from "node:url"
-import { toBrowserScript } from "../transpile/browser-script"
 import { isRecord } from "../utils/functions"
 import * as importMapUtils from "../utils/import-map"
-import { LAYOUTS_FOLDER_NAME, PAGES_FOLDER_NAME, type UNBUNDLE_CONFIG } from "../config"
+import {
+  LAYOUTS_FOLDER_NAME,
+  PAGES_FOLDER_NAME,
+  type Transform,
+  type UNBUNDLE_CONFIG,
+} from "../config"
 import * as messages from "../utils/messages"
 import type { LoadedPage } from "./types"
 
@@ -18,12 +22,13 @@ const importModule = async (
 
 const compileSyncScript = async (
   dir: string,
+  transform: Transform,
 ): Promise<{ code: string | null } | { error: string }> => {
   const syncPath = path.join(dir, "sync.ts")
   if (!fs.existsSync(syncPath)) return { code: null }
   try {
-    const source = await fs.promises.readFile(syncPath, "utf-8")
-    return { code: await toBrowserScript(source, syncPath) }
+    const code = await fs.promises.readFile(syncPath, "utf-8")
+    return { code: await transform(code, syncPath) }
   } catch (err) {
     return {
       error: messages.failureMessage("Compiling", messages.displayPath(syncPath), err),
@@ -33,7 +38,7 @@ const compileSyncScript = async (
 
 export const loadPage = async (
   pageName: string,
-  siteConfig: Pick<UNBUNDLE_CONFIG, "srcFolder" | "baseUrl">,
+  siteConfig: Pick<UNBUNDLE_CONFIG, "srcFolder" | "baseUrl" | "transform">,
 ): Promise<LoadedPage | { error: string }> => {
   const fail = (error: string) => ({ error })
   const cacheBuster = `?t=${Date.now()}`
@@ -95,9 +100,9 @@ export const loadPage = async (
     return fail(messages.failureMessage("Loading", messages.displayPath(layoutMetadataPath), err))
   }
 
-  const layoutSyncScript = await compileSyncScript(layoutDir)
+  const layoutSyncScript = await compileSyncScript(layoutDir, siteConfig.transform)
   if ("error" in layoutSyncScript) return layoutSyncScript
-  const pageSyncScript = await compileSyncScript(pageDir)
+  const pageSyncScript = await compileSyncScript(pageDir, siteConfig.transform)
   if ("error" in pageSyncScript) return pageSyncScript
 
   let importMap: Record<string, string> | null
