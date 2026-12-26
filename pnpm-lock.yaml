@@ -8,9 +8,6 @@ importers:
 
   .:
     dependencies:
-      esbuild:
-        specifier: ^0.28.2
-        version: 0.28.2
       ws:
         specifier: ^8.23.4
         version: 8.23.4
@@ -21,6 +18,9 @@ importers:
       '@types/ws':
         specifier: ^8.18.2
         version: 8.18.2
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
       eslint:
         specifier: ^10.17.0
         version: 10.17.0

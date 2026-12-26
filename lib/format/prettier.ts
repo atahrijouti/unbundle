@@ -1,7 +1,7 @@
 import path from "node:path"
 import type { Options } from "prettier"
 import type { Formatter } from "../config"
-import { requireInstalled } from "./installed"
+import { requireInstalled } from "../utils/dependencies"
 
 const loadPrettier = async () => {
   requireInstalled("prettier", "prettierFormat")

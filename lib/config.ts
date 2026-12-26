@@ -1,7 +1,7 @@
 import path from "node:path"
 import fs from "node:fs"
 import { pathToFileURL } from "node:url"
-import { esbuildTransform } from "./transform/esbuild"
+import { nodeTransform } from "./transform/node"
 
 export const PAGES_FOLDER_NAME = "site"
 export const LAYOUTS_FOLDER_NAME = "layouts"
@@ -29,7 +29,7 @@ const DEFAULTS: UNBUNDLE_CONFIG = {
   publicFolder: "public",
   port: 3000,
   host: undefined,
-  transform: esbuildTransform,
+  transform: nodeTransform,
   format: (code) => code,
 }
 
