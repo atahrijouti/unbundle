@@ -13,7 +13,7 @@
   - `page/`: produces a page's HTML. `load.ts` reads the page's files; `assemble.ts` turns what was read into HTML, without reading any files.
   - `transpile/`: writes the dist folder: the source folder with its TypeScript transpiled for the browser, plus the `node_modules` files the import map points to.
   - `transform/`: turning TypeScript into JavaScript; `esbuild.ts` is the default transform.
-  - `format/`: formatting scripts and pages; `prettier.ts` is the default format.
+  - `format/`: formatting scripts and pages; `oxfmt.ts` and `prettier.ts` format with oxfmt and Prettier, when a site asks for them. `index.ts` is what a site imports from `unbundle/format`.
   - `build/`: `unbundle-build`, which builds the site.
   - `dev-server/`: `unbundle-serve`, the dev server.
   - `client/`: the helpers a site imports.

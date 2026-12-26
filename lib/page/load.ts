@@ -6,7 +6,7 @@ import * as importMapUtils from "../utils/import-map"
 import {
   LAYOUTS_FOLDER_NAME,
   PAGES_FOLDER_NAME,
-  type Transform,
+  type Transformer,
   type UNBUNDLE_CONFIG,
 } from "../config"
 import * as messages from "../utils/messages"
@@ -22,7 +22,7 @@ const importModule = async (
 
 const compileSyncScript = async (
   dir: string,
-  transform: Transform,
+  transform: Transformer,
 ): Promise<{ code: string | null } | { error: string }> => {
   const syncPath = path.join(dir, "sync.ts")
   if (!fs.existsSync(syncPath)) return { code: null }

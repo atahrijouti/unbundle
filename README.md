@@ -17,5 +17,5 @@ Early stages. `unbundle-build` writes the finished site, and `unbundle-serve` is
 
 ## Installing
 
-- A site depends on a tag: `"unbundle": "github:atahrijouti/unbundle#v0.2.0"`, or `"github:atahrijouti/unbundle#semver:^0.2.0"` so `pnpm update unbundle` picks up newer tags. It gets `esbuild`, `prettier` and `ws` installed with it.
+- A site depends on a tag: `"unbundle": "github:atahrijouti/unbundle#v0.2.0"`, or `"github:atahrijouti/unbundle#semver:^0.2.0"` so `pnpm update unbundle` picks up newer tags. It gets `esbuild` and `ws` installed with it; a site that formats with `oxfmtFormat()` or `prettierFormat()` installs `oxfmt` or `prettier` itself.
 - A site can use a local checkout with `"unbundle": "link:../unbundle"`. The checkout then needs `pnpm install`, and `pnpm build` after each change.
