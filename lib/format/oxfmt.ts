@@ -1,6 +1,6 @@
 import type { FormatConfig } from "oxfmt"
 import type { Formatter } from "../config"
-import { requireInstalled } from "./installed"
+import { requireInstalled } from "../utils/dependencies"
 
 const loadOxfmt = async () => {
   requireInstalled("oxfmt", "oxfmtFormat")

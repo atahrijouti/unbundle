@@ -26,6 +26,10 @@
       "import": "./dist/format/index.js",
       "types": "./lib/format/index.ts"
     },
+    "./transform": {
+      "import": "./dist/transform/index.js",
+      "types": "./lib/transform/index.ts"
+    },
     "./eslint": {
       "import": "./eslint/unbundle.js",
       "types": "./eslint/unbundle.d.ts"
@@ -40,14 +44,17 @@
     "README.md"
   ],
   "dependencies": {
-    "esbuild": "^0.28.2",
     "ws": "^8.23.4"
   },
   "peerDependencies": {
+    "esbuild": "^0.28.2",
     "oxfmt": "^0.84.0",
     "prettier": "^3.10.3"
   },
   "peerDependenciesMeta": {
+    "esbuild": {
+      "optional": true
+    },
     "oxfmt": {
       "optional": true
     },
@@ -58,6 +65,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "oxfmt": "^0.84.0",

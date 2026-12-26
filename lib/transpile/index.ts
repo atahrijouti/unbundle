@@ -5,6 +5,7 @@ import type { UNBUNDLE_CONFIG } from "../config"
 import { logTag } from "../utils/functions"
 import * as importMapUtils from "../utils/import-map"
 import { pagesFolder } from "../utils/lib"
+import * as messages from "../utils/messages"
 
 export const copyNodeModulesDependencies = async (config: UNBUNDLE_CONFIG) => {
   let nodeModulesPromises: Promise<void>[] = []
@@ -41,19 +42,29 @@ const isPageModule = (file: string, config: UNBUNDLE_CONFIG) =>
   path.resolve(file, "../..") === path.resolve(pagesFolder(config.srcFolder))
 
 const transpileTsFile = async (file: string, config: UNBUNDLE_CONFIG) => {
-  const code = await fs.promises.readFile(file, "utf-8")
-  let script = await config.transform(code, file)
-  if (isPageModule(file, config) && code.includes("export const ready")) {
-    script += `\ndocument.addEventListener("DOMContentLoaded", ready);\n`
+  const throwAs = (action: string) => (err: unknown) => {
+    throw new Error(messages.failureMessage(action, messages.displayPath(file), err), {
+      cause: err,
+    })
   }
 
-  const withJsImports = script.replace(/(from\s+["'][.][^"']*?)\.ts(["'])/g, "$1.js$2")
+  const code = await fs.promises.readFile(file, "utf-8")
+  let browserCode = await Promise.try(() => config.transform(code, file)).catch(
+    throwAs("Transforming"),
+  )
+  if (isPageModule(file, config) && code.includes("export const ready")) {
+    browserCode += `\ndocument.addEventListener("DOMContentLoaded", ready);\n`
+  }
+
+  const withJsImports = browserCode.replace(/(from\s+["'][.][^"']*?)\.ts(["'])/g, "$1.js$2")
 
   const outputPath = path.resolve(
     config.distFolder,
     path.relative(config.srcFolder, file).replace(/\.ts$/, ".js"),
   )
-  const formatted = await config.format(withJsImports, file)
+  const formatted = await Promise.try(() => config.format(withJsImports, file)).catch(
+    throwAs("Formatting"),
+  )
 
   await fs.promises.mkdir(path.dirname(outputPath), { recursive: true })
   await fs.promises.writeFile(outputPath, formatted, "utf-8")
