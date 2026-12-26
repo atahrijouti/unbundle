@@ -20,8 +20,19 @@ const removeTypeGaps = (code: string, stripped: string) => {
   return result + stripped.slice(copied)
 }
 
-export const nodeTransform: Transformer = (code) =>
-  removeTypeGaps(code, stripTypeScriptTypes(code)).replace(
-    /\bprocess\.env\.NODE_ENV\b/g,
-    JSON.stringify(process.env.NODE_ENV),
+const replaceDefines = (code: string, define: Record<string, string>) => {
+  const keys = Object.keys(define).sort((a, b) => b.length - a.length)
+  const pattern = new RegExp(
+    `(?<![\\w$.\\xA0-\\uFFFF])(?:${keys.map(RegExp.escape).join("|")})(?![\\w$\\xA0-\\uFFFF])`,
+    "g",
   )
+  return code.replace(pattern, (key) => define[key])
+}
+
+export const nodeTransform =
+  (options: { define?: Record<string, string> } = {}): Transformer =>
+  (code) =>
+    replaceDefines(removeTypeGaps(code, stripTypeScriptTypes(code)), {
+      "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV),
+      ...options.define,
+    })

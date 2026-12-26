@@ -29,7 +29,7 @@ const DEFAULTS: UNBUNDLE_CONFIG = {
   publicFolder: "public",
   port: 3000,
   host: undefined,
-  transform: nodeTransform,
+  transform: nodeTransform(),
   format: (code) => code,
 }
 
