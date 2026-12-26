@@ -12,7 +12,7 @@ Replaces the default transform in 0017.
 - Without `transform`, unbundle strips types with Node's `stripTypeScriptTypes`. It removes the space the types took and leaves the spaces around them as written, and replaces `process.env.NODE_ENV` with the mode.
 - A site writes TypeScript whose types can be erased: no enums, namespaces or parameter properties. A type-only import says so with `import type`. TypeScript's `erasableSyntaxOnly` and `verbatimModuleSyntax` catch the rest.
 - Node warns that `stripTypeScriptTypes` is experimental, on every build.
-- `transform: esbuildTransform({ target: "es2020" })` transforms with esbuild, using the options given on top of unbundle's. A site imports `esbuildTransform`, and the default `nodeTransform`, from `unbundle/transform`.
+- `transform: esbuildTransform({ target: "es2020" })` transforms with esbuild, using the options given on top of unbundle's. A `define` given adds to unbundle's `process.env.NODE_ENV`. A site imports `esbuildTransform`, and the default `nodeTransform`, from `unbundle/transform`.
 - esbuild is an optional peer dependency. Without it, transforming fails with `Missing package: esbuild`.
 - The sample site transforms with `esbuildTransform()`, and its tsconfig turns on `erasableSyntaxOnly`.
 

@@ -20,8 +20,8 @@ export const esbuildTransform = (options: TransformOptions = {}): Transformer =>
       target: "esnext",
       platform: "browser",
       charset: "utf8",
-      define: { "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV) },
       ...options,
+      define: { "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV), ...options.define },
     })
     return result.code
   }
