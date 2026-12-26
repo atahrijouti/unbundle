@@ -2,27 +2,36 @@ import path from "node:path"
 import fs from "node:fs"
 import { pathToFileURL } from "node:url"
 import { esbuildTransform } from "./transform/esbuild"
-import { prettierFormat } from "./format/prettier"
 
 export const PAGES_FOLDER_NAME = "site"
 export const LAYOUTS_FOLDER_NAME = "layouts"
 
-export type Transform = (code: string, filePath: string) => string | Promise<string>
-export type Format = (code: string, filePath: string) => string | Promise<string>
+export type Transformer = (code: string, filePath: string) => string | Promise<string>
+export type Formatter = (code: string, filePath: string) => string | Promise<string>
 
-const DEFAULTS = {
+export type UNBUNDLE_CONFIG = {
+  baseUrl: string
+  srcFolder: string
+  outDir: string
+  distFolder: string
+  publicFolder: string
+  port: number
+  host: string | undefined
+  transform: Transformer
+  format: Formatter
+}
+
+const DEFAULTS: UNBUNDLE_CONFIG = {
   baseUrl: "/",
   srcFolder: "src",
   outDir: "out",
   distFolder: "dist",
   publicFolder: "public",
   port: 3000,
-  host: undefined as string | undefined,
-  transform: esbuildTransform as Transform,
-  format: prettierFormat as Format,
+  host: undefined,
+  transform: esbuildTransform,
+  format: (code) => code,
 }
-
-export type UNBUNDLE_CONFIG = typeof DEFAULTS
 
 export const loadConfig = async (): Promise<UNBUNDLE_CONFIG> => {
   let siteConfig = {}

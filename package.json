@@ -8,8 +8,8 @@
     "build": "node build.js",
     "typecheck": "tsc",
     "lint": "eslint",
-    "format": "prettier --write .",
-    "check": "prettier --check . && tsc && tsc -p sample-site && eslint",
+    "format": "oxfmt",
+    "check": "oxfmt --check && tsc && tsc -p sample-site && eslint",
     "sample": "pnpm build && pnpm --filter sample-site dev",
     "sample:build": "pnpm build && pnpm --filter sample-site build"
   },
@@ -21,6 +21,10 @@
     ".": {
       "import": "./dist/client/index.js",
       "types": "./lib/client/index.ts"
+    },
+    "./format": {
+      "import": "./dist/format/index.js",
+      "types": "./lib/format/index.ts"
     },
     "./eslint": {
       "import": "./eslint/unbundle.js",
@@ -37,14 +41,27 @@
   ],
   "dependencies": {
     "esbuild": "^0.28.2",
-    "prettier": "^3.10.3",
     "ws": "^8.23.4"
+  },
+  "peerDependencies": {
+    "oxfmt": "^0.84.0",
+    "prettier": "^3.10.3"
+  },
+  "peerDependenciesMeta": {
+    "oxfmt": {
+      "optional": true
+    },
+    "prettier": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/ws": "^8.18.2",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
+    "oxfmt": "^0.84.0",
+    "prettier": "^3.10.3",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.77.0"
   }

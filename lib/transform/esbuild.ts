@@ -1,7 +1,7 @@
 import esbuild from "esbuild"
-import type { Transform } from "../config"
+import type { Transformer } from "../config"
 
-export const esbuildTransform: Transform = async (code, filePath) => {
+export const esbuildTransform: Transformer = async (code, filePath) => {
   const result = await esbuild.transform(code, {
     sourcefile: filePath,
     loader: "ts",
